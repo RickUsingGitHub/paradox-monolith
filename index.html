@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paradox Monolith Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="studio">
+    <!-- Left / Center Hero 3D Stage -->
+    <main id="stage">
+      <div id="viewport"></div>
+
+      <!-- Subtle loading veil while WASM boots -->
+      <div id="loader">
+        <div class="loader-card">
+          <div class="loader-cube"></div>
+          <div class="loader-title">Initializing Paradox Monolith Engine</div>
+          <div class="loader-sub" id="loader-status">Loading Manifold-3D WebAssembly…</div>
+        </div>
+      </div>
+
+      <!-- Unified Top Stage Bar (zero overlap at any width) -->
+      <div class="stage-top">
+        <header class="brand-badge">
+          <img src="./assets/favicon.svg" alt="" width="24" height="24" />
+          <div class="brand-text">
+            <div class="brand-name">PARADOX MONOLITH</div>
+            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.0</div>
+          </div>
+        </header>
+
+        <nav class="hud-bar top-hud" aria-label="Viewport controls">
+          <div class="seg-group" id="view-pills">
+            <button type="button" class="pill active" data-view="sealed">Sealed</button>
+            <button type="button" class="pill" data-view="exploded">Exploded</button>
+            <button type="button" class="pill" data-view="plate">Print Plate</button>
+            <button type="button" class="pill" data-view="piece_a">Piece A</button>
+            <button type="button" class="pill" data-view="piece_b">Piece B</button>
+          </div>
+          <div class="hud-sep"></div>
+          <div class="toggle-group">
+            <button type="button" class="chip" id="btn-xray" title="Semi-transparent Piece A shell">X-Ray</button>
+            <button type="button" class="chip active" id="btn-edges" title="Crisp dihedral edge lines">Edges</button>
+            <button type="button" class="chip active" id="btn-fins-vis" title="Highlight breakaway stabilizer fins">Fins</button>
+            <button type="button" class="chip" id="btn-fit" title="Reset camera (F)">Fit</button>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Unified Bottom Telemetry + Playback Dock -->
+      <div class="stage-bottom">
+        <div class="telemetry" id="telemetry">
+          <span class="t-badge neutral" id="tel-level">LVL —</span>
+          <span class="t-badge pass" id="tel-borr">BORROMEAN</span>
+          <span class="t-badge pass" id="tel-overhang">≤ 35.3°</span>
+          <span class="t-badge pass" id="tel-islands">0 ISLANDS</span>
+          <span class="t-badge pass" id="tel-tip">TIP —°</span>
+        </div>
+
+        <div class="hud-bar bottom-hud">
+          <button type="button" class="play-btn" id="btn-play" title="Animate solve (Space)">
+            <span id="play-icon">▶</span>
+          </button>
+          <div class="speed-pills" id="speed-pills">
+            <button type="button" class="spd" data-speed="0.5">0.5×</button>
+            <button type="button" class="spd active" data-speed="1">1×</button>
+            <button type="button" class="spd" data-speed="2">2×</button>
+          </div>
+          <div class="scrubber-wrap">
+            <div class="scrubber-meta">
+              <span id="step-label">Locked · Step 0 / 28</span>
+              <span id="step-dir" class="dir-tag">START</span>
+            </div>
+            <input type="range" id="step-slider" min="0" max="28" step="0.02" value="0" aria-label="Solve step scrubber" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Toast -->
+      <div id="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- Right-Hand Architectural Inspector Drawer -->
+    <aside id="drawer">
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="design" role="tab">Design</button>
+        <button type="button" class="tab" data-tab="print" role="tab">Print &amp; Fins</button>
+        <button type="button" class="tab" data-tab="map" role="tab">Map &amp; Proof</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- TAB 1: DESIGN -->
+        <section class="tab-panel active" id="panel-design">
+          <div class="field-label">Presets</div>
+          <div class="preset-grid" id="preset-grid"></div>
+
+          <div class="card">
+            <div class="card-row">
+              <div class="seed-box">
+                <label class="field-label" for="inp-seed">Seed</label>
+                <input type="number" id="inp-seed" min="0" max="999999999" value="2026" />
+              </div>
+              <button type="button" class="btn-amber" id="btn-evolve">
+                <span>↻ Evolve New</span>
+              </button>
+            </div>
+            <div class="build-meta" id="build-meta">Curated Champion · Ready</div>
+          </div>
+
+          <div class="card">
+            <div class="slider-row">
+              <div class="sl-head"><span>Grid Resolution</span><strong id="val-gridN">10×10×10</strong></div>
+              <input type="range" id="inp-gridN" min="7" max="11" step="1" value="10" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><span>Cube Size</span><strong id="val-cubeSize">55.0 mm</strong></div>
+              <input type="range" id="inp-cubeSize" min="40" max="90" step="1" value="55" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><span>Sliding Clearance</span><strong id="val-clearance">0.40 mm</strong></div>
+              <input type="range" id="inp-clearance" min="0.20" max="0.70" step="0.02" value="0.40" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><span>Petrie Edge Bevel</span><strong id="val-bevel">2.2 mm</strong></div>
+              <input type="range" id="inp-bevel" min="0.0" max="3.5" step="0.1" value="2.2" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="inline-row">
+              <span class="field-label">Internal Prongs</span>
+              <div class="seg-mini" id="prong-pills">
+                <button type="button" class="active" data-prongs="2">2 Prongs</button>
+                <button type="button" data-prongs="3">3 Prongs</button>
+              </div>
+            </div>
+            <div class="inline-row" style="margin-top:10px;">
+              <span class="field-label">Difficulty</span>
+              <div class="seg-mini" id="diff-pills">
+                <button type="button" data-diff="standard">Standard</button>
+                <button type="button" class="active" data-diff="hard">Hard</button>
+                <button type="button" data-diff="extreme">Extreme</button>
+              </div>
+            </div>
+            <div class="slider-row" style="margin-top:12px;">
+              <div class="sl-head"><span>Dead-End Traps</span><strong id="val-traps">5</strong></div>
+              <input type="range" id="inp-traps" min="0" max="6" step="1" value="5" />
+            </div>
+          </div>
+
+          <div class="hint-card">
+            <strong>New to Paradox Monolith?</strong> Click <b>Exploded</b> above to see how two
+            simple copper prongs inside the sealed cube create a hidden 3D labyrinth — with zero
+            supports, magnets, or flexing.
+          </div>
+        </section>
+
+        <!-- TAB 2: PRINT & FINS -->
+        <section class="tab-panel" id="panel-print">
+          <div class="field-label">Breakaway Stabilizer Fins</div>
+          <div class="seg-wide" id="fin-mode-pills">
+            <button type="button" class="active" data-fin="tripod">Tripod Fins</button>
+            <button type="button" data-fin="tripod_ring">Tripod + Ring</button>
+            <button type="button" data-fin="off">Off (Brim)</button>
+          </div>
+
+          <div class="card" id="fin-controls-card">
+            <div class="slider-row">
+              <div class="sl-head"><span>Breakaway Neck</span><strong id="val-finNeck">0.48 mm</strong></div>
+              <input type="range" id="inp-finNeck" min="0.35" max="0.80" step="0.02" value="0.48" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><span>Fin Reach</span><strong id="val-finReach">88%</strong></div>
+              <input type="range" id="inp-finReach" min="0.55" max="0.95" step="0.01" value="0.88" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><span>Web Thickness</span><strong id="val-finThick">1.6 mm</strong></div>
+              <input type="range" id="inp-finThick" min="1.0" max="2.4" step="0.1" value="1.6" />
+            </div>
+            <div class="slider-row">
+              <div class="sl-head"><span>Bed Skate Width</span><strong id="val-finPadWidth">5.6 mm</strong></div>
+              <input type="range" id="inp-finPadWidth" min="3.5" max="9.0" step="0.2" value="5.6" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="slider-row">
+              <div class="sl-head"><span>Corner Pedestal</span><strong id="val-pedestalVoxels">3.45 vox</strong></div>
+              <input type="range" id="inp-pedestalVoxels" min="3.0" max="4.2" step="0.05" value="3.45" />
+            </div>
+            <div class="mini-note" id="pedestal-note">Flat triangle base: ~27.0 mm side on z = 0</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Live Printability &amp; Tipping Audit</div>
+            <table class="audit-table">
+              <thead>
+                <tr><th>Metric</th><th>Piece A</th><th>Piece B</th></tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+            <div class="audit-summary" id="audit-summary"></div>
+          </div>
+
+          <div class="hint-card">
+            <strong>Slicer Tips:</strong> Keep <b>supports OFF</b>, use <b>0.16–0.20 mm</b> layers,
+            <b>3–4 walls</b>, <b>gyroid infill (15–20%)</b>, and <b>0.4–0.6 mm Z-hop</b>.
+            After printing, grip each tripod fin sideways near the knife-edge neck and snap cleanly
+            off — finish with a quick deburr pass if desired.
+          </div>
+        </section>
+
+        <!-- TAB 3: MAP & PROOF -->
+        <section class="tab-panel" id="panel-map">
+          <div class="field-label">Interactive 3D Configuration Space (A ⊖ B)</div>
+          <div class="map-frame">
+            <canvas id="cspace-canvas" width="640" height="440"></canvas>
+            <div class="map-legend">
+              <span><i style="background:#3DD68C"></i>Start</span>
+              <span><i style="background:#3BB4E8"></i>Forward</span>
+              <span><i style="background:#FF5484"></i>Inward Rev</span>
+              <span><i style="background:#E6A24C"></i>Exit</span>
+              <span><i style="background:#E05252"></i>Trap</span>
+            </div>
+            <div class="map-tip">Drag to orbit · Scroll or double-click to reset</div>
+          </div>
+
+          <div class="card" id="borromean-card">
+            <div class="card-title">Borromean Coupling Proof</div>
+            <div id="borromean-body" class="proof-body"></div>
+          </div>
+
+          <div class="card">
+            <div class="inline-row">
+              <span class="card-title" style="margin:0;">Solution Sequence</span>
+              <button type="button" class="btn-ghost" id="btn-spoiler">Reveal Spoiler</button>
+            </div>
+            <div id="spoiler-box" class="spoiler hidden">
+              <div class="sp-label">Disassemble (Copper relative to Slate)</div>
+              <div class="sp-moves" id="moves-fwd"></div>
+              <div class="sp-label" style="margin-top:8px;">Lock / Reassemble (Reverse)</div>
+              <div class="sp-moves rev" id="moves-rev"></div>
+            </div>
+            <div id="spoiler-veil" class="spoiler-veil">
+              Hidden by default so you can solve it blind.
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Export Footer -->
+      <footer class="drawer-footer">
+        <button type="button" class="btn-primary-export" id="btn-exp-3mf">Export 3MF Plate (Both Halves)</button>
+        <div class="export-row">
+          <button type="button" class="btn-exp" id="btn-exp-a">Piece A STL</button>
+          <button type="button" class="btn-exp" id="btn-exp-b">Piece B STL</button>
+          <button type="button" class="btn-exp" id="btn-exp-plate">Plate STL</button>
+        </div>
+        <div class="export-row">
+          <button type="button" class="btn-exp" id="btn-exp-card">Solution Card</button>
+          <button type="button" class="btn-exp" id="btn-share">Share Link</button>
+          <button type="button" class="btn-exp" id="btn-save">Save JSON</button>
+          <button type="button" class="btn-exp" id="btn-load">Load</button>
+        </div>
+        <input type="file" id="file-load" accept=".monolith,.json" hidden />
+      </footer>
+    </aside>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
