@@ -14,15 +14,15 @@ Most 2-piece puzzles are flat plates, dovetails, or cylindrical maze bottles. **
 
 - **Borromean Dual-Prong Minkowski Lock:** Piece B carries only **2 sturdy `5.1 × 5.1 mm` internal prongs** (or optionally 3). Remove *either* prong on the default Master 10×10 puzzle and it slides straight free (`0` moves). Together, their emergent 3D Minkowski difference `A ⊖ B` forms a **Level 22** blind labyrinth with **`6` mandatory inward collapses** (`-X / -Y / -Z`), **`5` deceptive dead-end trap branches**, and **`0` sloppy `2×2` caverns**.
 - **Dual-DAG 35.26° Zero-Support Theorem:** Piece A is strictly `[+1,+1,+1]` OR-supported and Piece B is strictly `[-1,-1,-1]` OR-supported. Printed upright on opposite truncated corner pedestals, **every internal and external overhang is ≤ 35.3°** with **0 floating islands** — zero supports required inside the closed vault.
-- **Built-In Breakaway Tripod Stabilizer Fins:** Standing a flared cube on a small `27 mm` triangle corner gives a bare static tipping angle of just `13.2°`. Paradox Monolith Studio generates **3 snap-off radial tripod fins** (with an optional bed-level triangular tie ring) connected along the lower cube spines via a thin `0.48 mm` knife-edge neck — widening the tipping angle to **`36.6°` (Piece A) and `45.3°` (Piece B)** with zero extra overhangs.
+- **Zero-Height Circular Grip Collars:** Standing a flared cube on a small `27 mm` triangle corner gives a bare static tipping angle of just `13.2°`. Paradox Monolith Studio integrates a smooth **C1-tangent revolved circular grip collar** directly around each corner pedestal (`+0.00 mm` extra height) — giving an ergonomic finger cove to hold and slide both halves while pushing the tipping angle to **`45.2°` (Piece A) and `58.5°` (Piece B)** with **`≤ 35.3°` overhangs**, **0 floating islands**, and **zero cleanup**.
 
 ## Features
 
 - **4 Instant Presets + Custom Evolver:** `Quick 7×7`, `Classic 9×9`, `Master 10×10` (curated Level-22 Champion), and `Grandmaster 11×11`, plus deterministic seed evolution for `7–11` grids, `2–3` prongs, `0–6` dead-end traps, and adjustable cube size, clearance, bevel, and pedestal size.
 - **Min LVL Targeted Retry & Live Max LVL Readout:** Set an optional **Evolve Min LVL** target so **Evolve New** asynchronously retries seeds (with live progress and a **Stop** button) until a puzzle hits your threshold, alongside an empirically calibrated **Max LVL** ceiling statement for your active grid, prong count, and difficulty.
-- **Live 3D WebGL Studio:** Switch between `Sealed`, `Exploded`, `Print Plate`, `Piece A`, and `Piece B`, with `X-Ray`, crisp dihedral `Edges`, and emerald `Fins` overlay.
+- **Live 3D WebGL Studio:** Switch between `Sealed`, `Exploded`, `Print Plate`, `Piece A`, and `Piece B`, with `X-Ray` and crisp dihedral `Edges` shading (smooth revolved collars, razor-sharp cube bevels).
 - **3D Solve Animation & Interactive C-Space Map:** Scrub or play the exact tilted 3-axis disassembly path live in 3D, synced to a drag-to-orbit 3D Minkowski configuration-space diagram (`A ⊖ B`).
-- **Automated Real-Time Audits:** Every change runs real Manifold-3D WASM slicer checks (`max overhang`, `floating islands`, `connected solids`), static **tipping-angle physics** (bare vs. finned), and continuous half-step **collision verification** (`0.0000 mm³`).
+- **Automated Real-Time Audits:** Every change runs real Manifold-3D WASM slicer checks (`max overhang`, `floating islands`, `connected solids`), static **tipping-angle physics** (bare vs. grip collar), and continuous half-step **collision verification** (`0.0000 mm³`, including the collars).
 - **Zero-Dependency Exports:**
   - **Multi-object 3MF Plate** (both halves pre-assigned to extruder 1 & 2 for Bambu Studio / OrcaSlicer / PrusaSlicer)
   - **Watertight Binary STLs** (`Piece A`, `Piece B`, or combined `Print Plate`)
@@ -32,10 +32,9 @@ Most 2-piece puzzles are flat plates, dovetails, or cylindrical maze bottles. **
 ## Recommended Print Settings
 
 - **Supports:** **OFF** (guaranteed ≤ 35.3° overhangs, 0 floating islands)
-- **Fins:** **Tripod Fins** (default) or **Tripod + Ring** for extra-slick plates — no giant brim needed
+- **Grip Collar:** **ON** (default) — rock-solid bed stability and zero cleanup. If your printer has marginal bed adhesion (or if you toggle **Off (Pure Cube)**), add a small outer brim in your slicer.
 - **Layer height:** `0.16–0.20 mm` · **Walls:** `3–4` · **Infill:** `15–20%` **Gyroid**
 - **Z-hop:** `0.4–0.6 mm` · **Material:** PLA or PETG
-- **Removing fins:** After cooling, grip each tripod fin sideways near the `0.48 mm` knife-edge neck and snap cleanly off; a quick swipe with a deburring tool cleans the seam.
 
 ## Running Locally & Testing
 

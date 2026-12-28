@@ -54,16 +54,17 @@ async function main() {
   assert.deepEqual(d1.moves, d2.moves, "evolution must be deterministic");
   console.log("3. Multi-grid evolution & determinism OK");
 
-  // --- Exact manifold-3d Geometry, Watertightness, Fins & Tipping Audits ---
+  // --- Exact manifold-3d Geometry, Watertightness, Grip Collar & Tipping Audits ---
   const configs = [
-    ["champion_off",    { ...DEFAULT_PARAMS, finMode: "off" }],
-    ["champion_tripod", { ...DEFAULT_PARAMS, finMode: "tripod" }],
-    ["champion_ring",   { ...DEFAULT_PARAMS, finMode: "tripod_ring" }],
-    ["clear_025",       { ...DEFAULT_PARAMS, clearance: 0.25, finMode: "tripod" }],
-    ["clear_055",       { ...DEFAULT_PARAMS, clearance: 0.55, finMode: "tripod" }],
-    ["no_bevel",        { ...DEFAULT_PARAMS, bevel: 0.0, finMode: "tripod" }],
-    ["quick_7x7",       { ...DEFAULT_PARAMS, gridN: 7, cubeSize: 46, pedestalVoxels: 2.65, seed: 107, finMode: "tripod" }],
-    ["classic_9x9",     { ...DEFAULT_PARAMS, gridN: 9, cubeSize: 52, pedestalVoxels: 3.15, seed: 909, finMode: "tripod_ring" }],
+    ["champion_off",    { ...DEFAULT_PARAMS, collarMode: "off" }],
+    ["champion_collar", { ...DEFAULT_PARAMS, collarMode: "collar" }],
+    ["collar_compact",  { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.30, collarBlend: 0.55 }],
+    ["collar_wide",     { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.68, collarBlend: 1.00 }],
+    ["clear_025",       { ...DEFAULT_PARAMS, clearance: 0.25, collarMode: "collar" }],
+    ["clear_055",       { ...DEFAULT_PARAMS, clearance: 0.55, collarMode: "collar" }],
+    ["no_bevel",        { ...DEFAULT_PARAMS, bevel: 0.0, collarMode: "collar" }],
+    ["quick_7x7",       { ...DEFAULT_PARAMS, gridN: 7, cubeSize: 46, pedestalVoxels: 2.65, seed: 107, collarMode: "collar" }],
+    ["classic_9x9",     { ...DEFAULT_PARAMS, gridN: 9, cubeSize: 52, pedestalVoxels: 3.15, seed: 909, collarMode: "collar" }],
   ];
 
   const tipResults = {};
@@ -72,7 +73,7 @@ async function main() {
     const pz = evolvePuzzle(p);
     const g = buildMonolithGeometry(wasm, p, pz, {
       collisionCheck: true,
-      checkTraps: label === "champion_tripod",
+      checkTraps: label === "champion_collar",
     });
     const a = g.audit;
 
@@ -86,15 +87,16 @@ async function main() {
     assert.equal(a.facesOver45, 0, `${label} has faces > 45 deg`);
     assert.equal(a.floatingIslands, 0, `${label} has ${a.floatingIslands} floating islands`);
     assert.equal(a.maxOverlapMm3, 0, `${label} continuous collision ${a.maxOverlapMm3}`);
+    assert.ok(a.heightDeltaMm < 0.05, `${label} heightDelta ${a.heightDeltaMm} should be ~0`);
 
     tipResults[label] = { a: a.pieceA.tipAngleDeg, b: a.pieceB.tipAngleDeg };
     console.log(
       `   [GEOM OK] ${label.padEnd(16)} oh=${a.maxOverhangDeg.toFixed(2)}° isl=${a.floatingIslands} ` +
       `tipA=${a.pieceA.tipAngleDeg.toFixed(1)}° tipB=${a.pieceB.tipAngleDeg.toFixed(1)}° ` +
-      `coll=${a.maxOverlapMm3.toFixed(4)} tris=${(g.printA.indices.length + g.printB.indices.length) / 3}`
+      `+H=${a.heightDeltaMm.toFixed(2)} coll=${a.maxOverlapMm3.toFixed(4)} tris=${(g.printA.indices.length + g.printB.indices.length) / 3}`
     );
 
-    if (label === "champion_tripod") {
+    if (label === "champion_collar") {
       // Exporters check
       const stlA = buildBinarySTL(g.printA.verts, g.printA.indices, "Piece A");
       assert.equal(stlA.byteLength, 84 + 50 * (g.printA.indices.length / 3));
@@ -117,18 +119,32 @@ async function main() {
     }
   }
 
-  // Verify tripod fins dramatically increase tipping stability vs bare pedestal
+  // Verify circular grip collars dramatically increase tipping stability vs bare pedestal
   assert.ok(tipResults.champion_off.a < 20, "bare Piece A should be tippy (<20 deg)");
-  assert.ok(tipResults.champion_tripod.a > 32, "tripod Piece A should be rock-solid (>32 deg)");
-  assert.ok(tipResults.champion_tripod.b > 40, "tripod Piece B should be rock-solid (>40 deg)");
-  assert.ok(tipResults.champion_ring.a > 32, "tripod_ring Piece A should be rock-solid (>32 deg)");
-  console.log("5. Tipping-angle stabilizer proof OK");
+  assert.ok(tipResults.champion_collar.a > 40, "collar Piece A should be rock-solid (>40 deg)");
+  assert.ok(tipResults.champion_collar.b > 50, "collar Piece B should be rock-solid (>50 deg)");
+  assert.ok(tipResults.collar_compact.a > 28, "compact collar Piece A should be sturdy (>28 deg)");
+  assert.ok(tipResults.collar_wide.a > 45, "wide collar Piece A should be ultra-stable (>45 deg)");
+  console.log("5. Tipping-angle grip collar proof OK");
 
   // --- URL Hash & JSON Persistence Round-Trip ---
-  const customP = clampParams({ ...DEFAULT_PARAMS, gridN: 9, cubeSize: 62, clearance: 0.35, finMode: "tripod_ring", seed: 7777, name: "gift_box" });
+  const customP = clampParams({
+    ...DEFAULT_PARAMS,
+    gridN: 9,
+    cubeSize: 62,
+    clearance: 0.35,
+    collarMode: "collar",
+    collarRadius: 0.62,
+    collarBlend: 0.78,
+    collarRim: 2.2,
+    seed: 7777,
+    name: "gift_box",
+  });
   const hash = paramsToHash(customP);
   const backP = paramsFromHash(hash);
   assert.deepEqual(backP, customP);
+  // Legacy fin=off URL compatibility
+  assert.equal(paramsFromHash("#n=10&fin=off").collarMode, "off");
 
   const json = serializeDesign(champParams, champ);
   const parsed = parseDesign(json);

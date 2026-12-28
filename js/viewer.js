@@ -8,10 +8,77 @@ import { OrbitControls } from "../vendor/OrbitControls.js";
 
 const COLOR_A = 0x4E6380;     // Architectural Blue-Slate
 const COLOR_B = 0xDF8B3B;     // Warm Brushed Copper
-const COLOR_FIN = 0x42C98A;   // Breakaway Stabilizer Fins (Emerald Mint)
 const EDGE_A = 0x1A2230;
 const EDGE_B = 0x5A310A;
-const EDGE_FIN = 0x144B32;
+
+/**
+ * Pure-JS crease-split vertex normals: keeps sharp cube bevels & labyrinth edges
+ * razor-crisp while shading revolved circular grip collars silky-smooth.
+ */
+function buildCreasedGeometry(verts, indices, creaseDeg = 28) {
+  const nTris = (indices.length / 3) | 0;
+  const fNormals = new Float32Array(nTris * 3);
+  const vertTris = new Map();
+
+  for (let t = 0; t < nTris; t++) {
+    const a = indices[t * 3];
+    const b = indices[t * 3 + 1];
+    const c = indices[t * 3 + 2];
+    const a3 = a * 3, b3 = b * 3, c3 = c * 3;
+    const ax = verts[b3] - verts[a3], ay = verts[b3 + 1] - verts[a3 + 1], az = verts[b3 + 2] - verts[a3 + 2];
+    const bx = verts[c3] - verts[a3], by = verts[c3 + 1] - verts[a3 + 1], bz = verts[c3 + 2] - verts[a3 + 2];
+    let nx = ay * bz - az * by;
+    let ny = az * bx - ax * bz;
+    let nz = ax * by - ay * bx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    fNormals[t * 3] = nx / len;
+    fNormals[t * 3 + 1] = ny / len;
+    fNormals[t * 3 + 2] = nz / len;
+
+    for (const vi of [a, b, c]) {
+      let arr = vertTris.get(vi);
+      if (!arr) { arr = []; vertTris.set(vi, arr); }
+      arr.push(t);
+    }
+  }
+
+  const cosThr = Math.cos((creaseDeg * Math.PI) / 180);
+  const pos = new Float32Array(nTris * 9);
+  const norm = new Float32Array(nTris * 9);
+
+  for (let t = 0; t < nTris; t++) {
+    const fnx = fNormals[t * 3];
+    const fny = fNormals[t * 3 + 1];
+    const fnz = fNormals[t * 3 + 2];
+    for (let k = 0; k < 3; k++) {
+      const vi = indices[t * 3 + k];
+      const v3 = vi * 3;
+      const o = t * 9 + k * 3;
+      pos[o] = verts[v3];
+      pos[o + 1] = verts[v3 + 1];
+      pos[o + 2] = verts[v3 + 2];
+
+      let sx = 0, sy = 0, sz = 0;
+      const adj = vertTris.get(vi);
+      for (let i = 0; i < adj.length; i++) {
+        const t2 = adj[i] * 3;
+        const n2x = fNormals[t2], n2y = fNormals[t2 + 1], n2z = fNormals[t2 + 2];
+        if (fnx * n2x + fny * n2y + fnz * n2z >= cosThr) {
+          sx += n2x; sy += n2y; sz += n2z;
+        }
+      }
+      const sl = Math.hypot(sx, sy, sz) || 1;
+      norm[o] = sx / sl;
+      norm[o + 1] = sy / sl;
+      norm[o + 2] = sz / sl;
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
+  return geo;
+}
 
 export class StudioViewer {
   constructor(container) {
@@ -64,7 +131,6 @@ export class StudioViewer {
     this.viewMode = "sealed";
     this.xray = false;
     this.showEdges = true;
-    this.showFins = true;
     this.solveStep = 0;
 
     this._onResize = () => this.resize();
@@ -108,17 +174,14 @@ export class StudioViewer {
   }
 
   _makePartObject(meshData, colorHex, edgeHex, opacity = 1.0) {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(meshData.verts, 3));
-    geo.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
-    geo.computeVertexNormals();
+    const geo = buildCreasedGeometry(meshData.verts, meshData.indices, 28);
 
-    // Flat shading shows crisp architectural facets & 35.26° terraces beautifully
+    // Creased shading keeps cube corners razor-crisp and revolved circular grip collars smooth
     const mat = new THREE.MeshStandardMaterial({
       color: colorHex,
-      roughness: opacity < 1 ? 0.35 : 0.42,
-      metalness: 0.22,
-      flatShading: true,
+      roughness: opacity < 1 ? 0.35 : 0.40,
+      metalness: 0.24,
+      flatShading: false,
       transparent: opacity < 1,
       opacity,
       depthWrite: opacity >= 1,
@@ -126,11 +189,16 @@ export class StudioViewer {
     });
     const mesh = new THREE.Mesh(geo, mat);
 
-    const edgesGeo = new THREE.EdgesGeometry(geo, 20);
+    const idxGeo = new THREE.BufferGeometry();
+    idxGeo.setAttribute("position", new THREE.BufferAttribute(meshData.verts, 3));
+    idxGeo.setIndex(new THREE.BufferAttribute(meshData.indices, 1));
+    const edgesGeo = new THREE.EdgesGeometry(idxGeo, 24);
+    idxGeo.dispose();
+
     const edgesMat = new THREE.LineBasicMaterial({
       color: edgeHex,
       transparent: true,
-      opacity: opacity < 1 ? 0.35 : 0.68,
+      opacity: opacity < 1 ? 0.35 : 0.62,
     });
     const edges = new THREE.LineSegments(edgesGeo, edgesMat);
     edges.visible = this.showEdges;
@@ -158,10 +226,8 @@ export class StudioViewer {
     this.meshes = {
       asmA: this._makePartObject(geomData.asmA, COLOR_A, EDGE_A, 1.0),
       asmB: this._makePartObject(geomData.asmB, COLOR_B, EDGE_B, 1.0),
-      bareA: this._makePartObject(geomData.bareA, COLOR_A, EDGE_A, 1.0),
-      bareB: this._makePartObject(geomData.bareB, COLOR_B, EDGE_B, 1.0),
-      finsA: geomData.finsA ? this._makePartObject(geomData.finsA, COLOR_FIN, EDGE_FIN, 0.90) : null,
-      finsB: geomData.finsB ? this._makePartObject(geomData.finsB, COLOR_FIN, EDGE_FIN, 0.90) : null,
+      printA: this._makePartObject(geomData.printA, COLOR_A, EDGE_A, 1.0),
+      printB: this._makePartObject(geomData.printB, COLOR_B, EDGE_B, 1.0),
     };
     for (const grp of Object.values(this.meshes)) {
       if (grp) this.modelGroup.add(grp);
@@ -185,11 +251,6 @@ export class StudioViewer {
     this.applyState();
   }
 
-  setShowFins(on) {
-    this.showFins = !!on;
-    this.applyState();
-  }
-
   setSolveStep(stepFloat) {
     this.solveStep = stepFloat;
     this.applyState();
@@ -197,9 +258,9 @@ export class StudioViewer {
 
   applyState() {
     if (!this.geomData) return;
-    const { asmA, asmB, bareA, bareB, finsA, finsB } = this.meshes;
+    const { asmA, asmB, printA, printB } = this.meshes;
     const gd = this.geomData;
-    for (const grp of [asmA, asmB, bareA, bareB, finsA, finsB]) {
+    for (const grp of [asmA, asmB, printA, printB]) {
       if (!grp) continue;
       grp.visible = false;
       grp.position.set(0, 0, 0);
@@ -211,7 +272,7 @@ export class StudioViewer {
       grp.userData.mat.transparent = op < 1;
       grp.userData.mat.opacity = op;
       grp.userData.mat.depthWrite = op >= 1;
-      grp.userData.edgesMat.opacity = op < 1 ? 0.35 : 0.68;
+      grp.userData.edgesMat.opacity = op < 1 ? 0.35 : 0.62;
       grp.userData.mat.needsUpdate = true;
     };
 
@@ -231,22 +292,18 @@ export class StudioViewer {
       setOpacity(asmA, this.xray ? 0.35 : 1.0);
       setOpacity(asmB, 1.0);
     } else if (m === "plate") {
-      bareA.visible = true;
-      bareB.visible = true;
-      bareA.position.set(...gd.plateOffsetA);
-      bareB.position.set(...gd.plateOffsetB);
-      setOpacity(bareA, 1.0);
-      setOpacity(bareB, 1.0);
-      if (finsA) { finsA.visible = this.showFins; finsA.position.set(...gd.plateOffsetA); }
-      if (finsB) { finsB.visible = this.showFins; finsB.position.set(...gd.plateOffsetB); }
+      printA.visible = true;
+      printB.visible = true;
+      printA.position.set(...gd.plateOffsetA);
+      printB.position.set(...gd.plateOffsetB);
+      setOpacity(printA, 1.0);
+      setOpacity(printB, 1.0);
     } else if (m === "piece_a") {
-      bareA.visible = true;
-      setOpacity(bareA, this.xray ? 0.35 : 1.0);
-      if (finsA) finsA.visible = this.showFins;
+      printA.visible = true;
+      setOpacity(printA, this.xray ? 0.35 : 1.0);
     } else if (m === "piece_b") {
-      bareB.visible = true;
-      setOpacity(bareB, 1.0);
-      if (finsB) finsB.visible = this.showFins;
+      printB.visible = true;
+      setOpacity(printB, 1.0);
     }
   }
 

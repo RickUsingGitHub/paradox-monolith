@@ -648,7 +648,7 @@ input[type="range"]::-moz-range-thumb {
 
 .seg-wide {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   background: #0F141E;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -667,7 +667,7 @@ input[type="range"]::-moz-range-thumb {
   background: var(--emerald);
   color: #091711;
 }
-.seg-wide button[data-fin="off"].active {
+.seg-wide button[data-collar="off"].active {
   background: var(--warn);
   color: #1B1306;
 }

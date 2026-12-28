@@ -1,6 +1,7 @@
 /**
- * Paradox Monolith Studio — Exact manifold-3d WASM Solid Builder, Breakaway Tripod Fins,
- * Slicer Overhang/Floating-Island Audit, Tipping-Angle Physics & Continuous Collision Check.
+ * Paradox Monolith Studio — Exact manifold-3d WASM Solid Builder, Zero-Height
+ * Circular Flared Grip Collar, Slicer Overhang/Floating-Island Audit,
+ * Tipping-Angle Physics & Continuous Collision Check.
  */
 
 const SQRT2 = Math.SQRT2;
@@ -40,6 +41,24 @@ function mulMat3Vec(R, v) {
     R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2],
     R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2],
   ];
+}
+
+function transpose3(R) {
+  return [
+    [R[0][0], R[1][0], R[2][0]],
+    [R[0][1], R[1][1], R[2][1]],
+    [R[0][2], R[1][2], R[2][2]],
+  ];
+}
+
+function mulMat3(A, B) {
+  const out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      out[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
+    }
+  }
+  return out;
 }
 
 export function extractMesh(mf) {
@@ -116,24 +135,30 @@ function buildRawManifold(wasm, N, grid, L, V, C, sTrunc, bevel) {
   return cur;
 }
 
-function orientToPrintFrame(mf, R) {
+function orientToPrintFrameWithInfo(mf, R) {
   const rot = mf.transform(mat3ToColMajorMat4(R));
   const bb = rot.boundingBox();
-  const tx = -(bb.min[0] + bb.max[0]) * 0.5;
-  const ty = -(bb.min[1] + bb.max[1]) * 0.5;
-  const tz = -bb.min[2];
-  const out = rot.translate([tx, ty, tz]);
+  const t = [
+    -(bb.min[0] + bb.max[0]) * 0.5,
+    -(bb.min[1] + bb.max[1]) * 0.5,
+    -bb.min[2],
+  ];
+  const out = rot.translate(t);
   rot.delete();
+  return { mf: out, t };
+}
+
+function printToStanding(mf, R_print, t_print, asmShift) {
+  const RT = transpose3(R_print);
+  const unt = mf.translate([-t_print[0], -t_print[1], -t_print[2]]);
+  const R_toAsm = mulMat3(R_A, RT);
+  const out = unt.transform(mat3ToColMajorMat4(R_toAsm, asmShift));
+  unt.delete();
   return out;
 }
 
-function buildTripodFins(wasm, partP, R, sign, sTrunc, params) {
-  const { Manifold, CrossSection } = wasm;
-  if (params.finMode === "off") return null;
-
-  const mesh = extractMesh(partP);
-  const verts = mesh.verts;
-  // Exact area-weighted centroid of the z < 0.05 base polygon (immune to extra collinear vertices!)
+function getBaseCentroid(partP) {
+  const { verts } = extractMesh(partP);
   const basePts = [];
   for (let i = 0; i < verts.length; i += 3) {
     if (verts[i + 2] < 0.05) basePts.push([verts[i], verts[i + 1]]);
@@ -149,97 +174,101 @@ function buildTripodFins(wasm, partP, R, sign, sTrunc, params) {
     cy += (p0[1] + p1[1]) * cr;
   }
   if (Math.abs(area2) < 1e-6) return null;
-  cx /= (3 * area2);
-  cy /= (3 * area2);
+  return { cx: cx / (3 * area2), cy: cy / (3 * area2) };
+}
 
-  const r0 = sTrunc * Math.sqrt(2.0 / 3.0);
-  const finReach = params.finReach;
-  const finThick = params.finThick;
-  const finNeck = params.finNeck;
-  const padW = params.finPadWidth;
-  const padH = 1.0;
+/**
+ * Exact zero-height C1-tangent revolved circular grip collar.
+ * - Sits flat on z = 0 (cube height is +0.00 mm unchanged!)
+ * - Base radius interpolates between corner pedestal (rVert0) and outer cube edge (rCubeEdge)
+ * - Sweeps inward smoothly (0° overhang!) to a circular finger cove waist
+ * - Curves back out quadratically with dr/dz <= 1/sqrt(2) = tan(35.26°) to blend
+ *   C1-tangentially into the cube's 3 lower faces
+ * - Subtracts an inset solid cube core so internal labyrinth cavities are 100% untouched!
+ */
+function buildCircularCollar(wasm, partP, R_print, t_print, sTrunc, L, bevel, params) {
+  const { Manifold, CrossSection } = wasm;
+  if (params.collarMode !== "collar") return null;
+  const c = getBaseCentroid(partP);
+  if (!c) return null;
+  const { cx, cy } = c;
 
-  const finSolids = [];
-  const tipPts = [];
+  const rVert0 = sTrunc * Math.sqrt(2.0 / 3.0);
+  const rFace0 = rVert0 * 0.5;
+  const rCubeEdge = (L - bevel) * Math.sqrt(2.0 / 3.0);
+  const zEquator = (L - sTrunc) / SQRT3;
 
-  for (let k = 0; k < 3; k++) {
-    const e = [0, 0, 0];
-    e[k] = sign;
-    const dPrint = mulMat3Vec(R, e);
-    const az = Math.atan2(dPrint[1], dPrint[0]);
-    const cosA = Math.cos(az);
-    const sinA = Math.sin(az);
+  const rBase = rVert0 + (rCubeEdge - rVert0) * params.collarRadius;
+  const zRim = Math.min(params.collarRim, zEquator * 0.16);
+  const zRimTop = zRim + 0.55;
+  const zWaist = Math.max(zRimTop + 2.5, zEquator * 0.345);
 
-    // Measure actual spine radial reach from vertices along this azimuth
-    let rMaxPart = r0 + 5.0;
-    for (let i = 0; i < verts.length; i += 3) {
-      const rx = verts[i] - cx;
-      const ry = verts[i + 1] - cy;
-      const pr = rx * cosA + ry * sinA;
-      const pt = Math.abs(-rx * sinA + ry * cosA);
-      if (pt < 2.2 && pr > r0 - 1.0 && pr > rMaxPart) rMaxPart = pr;
-    }
+  const rFaceAtWaist = rFace0 + zWaist / SQRT2;
+  const maxMarginByHeight = Math.max(0.8, (zEquator * 0.95 - zWaist) / (2.0 * SQRT2));
+  const maxMarginByBase = Math.max(0.8, (rBase - rFaceAtWaist) - 2.5);
+  const waistMargin = Math.min(maxMarginByHeight * params.collarBlend, maxMarginByBase);
 
-    const rOuter = r0 + (rMaxPart - r0) * finReach;
-    const zOuter = (rOuter - r0) / SQRT2;
-    const rIn = Math.max(2.0, r0 - 1.2);
-    const rPadOut = rOuter + 2.0;
+  const rWaist = rFaceAtWaist + waistMargin;
+  const dzBlend = 2.0 * SQRT2 * waistMargin;
+  const zTop = zWaist + dzBlend;
 
-    // 1. Bed anchor skate pad (z in [0, padH])
-    const pad = Manifold.cube([rPadOut - rIn, padW, padH], false).translate([rIn, -padW * 0.5, 0]);
+  const pts = [];
+  pts.push([0, 0]);
+  pts.push([rBase, 0]);
+  pts.push([rBase, zRim]);
+  pts.push([rBase - 0.55, zRimTop]);
 
-    // 2. Vertical stiffener web (thickness finThick, stops 0.8 mm below spine)
-    const zWebHi = Math.max(padH + 0.5, zOuter - 0.8);
-    const rWebStart = Math.max(rIn + 0.6, r0 + (padH + 0.8) * SQRT2);
-    const webPoly = rWebStart < rOuter - 0.6
-      ? [[rIn, 0], [rOuter, 0], [rOuter, zWebHi], [rWebStart, padH], [rIn, padH]]
-      : [[rIn, 0], [rOuter, 0], [rOuter, zWebHi], [rIn, padH]];
-    const webCs = new CrossSection([webPoly]);
-    const web = Manifold.extrude(webCs, finThick).translate([0, 0, -finThick * 0.5]).rotate([90, 0, 0]);
-    webCs.delete();
-
-    // 3. Thin breakaway knife-edge neck fusing +0.45 mm into the 35.26° spine
-    const neckPoly = [
-      [rIn, 0],
-      [rOuter, 0],
-      [rOuter, zOuter + 0.45],
-      [Math.max(rIn, r0 - 0.5), 0.45],
-    ];
-    const neckCs = new CrossSection([neckPoly]);
-    const neck = Manifold.extrude(neckCs, finNeck).translate([0, 0, -finNeck * 0.5]).rotate([90, 0, 0]);
-    neckCs.delete();
-
-    const u = Manifold.union([pad, web, neck]);
-    pad.delete(); web.delete(); neck.delete();
-
-    const finRot = u.rotate([0, 0, (az * 180) / Math.PI]).translate([cx, cy, 0]);
-    u.delete();
-    finSolids.push(finRot);
-    tipPts.push([cx + rOuter * cosA, cy + rOuter * sinA]);
+  // Smooth inward cosine cove from flange lip to finger waist (dr/dz <= 0 => 0° overhang!)
+  const nCove = 16;
+  for (let i = 1; i <= nCove; i++) {
+    const t = i / nCove;
+    const z = zRimTop + (zWaist - zRimTop) * t;
+    const s = 0.5 * (1 - Math.cos(Math.PI * Math.pow(t, 0.78)));
+    const r = (rBase - 0.55) + (rWaist - (rBase - 0.55)) * s;
+    pts.push([r, z]);
   }
 
-  // Optional bed-level triangular tie ring linking the 3 skate tips (z = 0..0.8 mm)
-  if (params.finMode === "tripod_ring") {
-    const barW = 2.8;
-    const barH = 0.8;
-    for (let k = 0; k < 3; k++) {
-      const p0 = tipPts[k];
-      const p1 = tipPts[(k + 1) % 3];
-      const dx = p1[0] - p0[0];
-      const dy = p1[1] - p0[1];
-      const len = Math.hypot(dx, dy);
-      const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
-      const bar = Manifold.cube([len + 2.0, barW, barH], false)
-        .translate([-1.0, -barW * 0.5, 0])
-        .rotate([0, 0, ang])
-        .translate([p0[0], p0[1], 0]);
-      finSolids.push(bar);
-    }
+  // Smooth outward quadratic C1-tangent blend up to the 35.26° cube faces
+  const nBlend = 18;
+  for (let i = 1; i <= nBlend; i++) {
+    const t = i / nBlend;
+    const z = zWaist + dzBlend * t;
+    const r = rWaist + 0.5 * (1.0 / SQRT2) * dzBlend * t * t;
+    pts.push([r, z]);
   }
 
-  const allFins = Manifold.union(finSolids);
-  for (const s of finSolids) s.delete();
-  return allFins;
+  pts.push([0, zTop]);
+
+  const cs = new CrossSection([pts]);
+  const revolved = Manifold.revolve(cs, 72).translate([cx, cy, 0]);
+  cs.delete();
+
+  // Safety guard: subtract inset solid cube core so collar can NEVER fill internal labyrinth voxels
+  const inset = 0.6;
+  const coreRaw = Manifold.cube([L - 2 * inset, L - 2 * inset, L - 2 * inset], false).translate([inset, inset, inset]);
+  const corePrint = coreRaw.transform(mat3ToColMajorMat4(R_print, t_print));
+  coreRaw.delete();
+
+  const collarShell = Manifold.difference(revolved, corePrint);
+  revolved.delete();
+  corePrint.delete();
+
+  const fused = Manifold.union([partP, collarShell]);
+  collarShell.delete();
+
+  return {
+    mf: fused,
+    info: {
+      rVert0,
+      rFace0,
+      rCubeEdge,
+      rBase,
+      rWaist,
+      zWaist,
+      zTop,
+      coveDepth: rBase - rWaist,
+    },
+  };
 }
 
 // Pure-JS signed tetrahedron center of mass + volume
@@ -385,9 +414,56 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
   const rawA = buildRawManifold(wasm, N, puzzle.A, L, V, C, sTrunc, params.bevel);
   const rawB = buildRawManifold(wasm, N, puzzle.B, L, V, C, sTrunc, params.bevel);
 
-  // 2. Continuous half-step collision check along solution path (+ traps if requested)
+  // 2. Standing assembled reference shift (resting on Piece A's corner pedestal at z = 0)
+  const rotMatA = mat3ToColMajorMat4(R_A);
+  const asmATmp = rawA.transform(rotMatA);
+  const asmBTmp = rawB.transform(rotMatA);
+  const bbA_asm = asmATmp.boundingBox();
+  const bbB_asm = asmBTmp.boundingBox();
+  const bareHeight = Math.max(bbA_asm.max[2], bbB_asm.max[2]) - Math.min(bbA_asm.min[2], bbB_asm.min[2]);
+  const asmMinX = Math.min(bbA_asm.min[0], bbB_asm.min[0]);
+  const asmMaxX = Math.max(bbA_asm.max[0], bbB_asm.max[0]);
+  const asmMinY = Math.min(bbA_asm.min[1], bbB_asm.min[1]);
+  const asmMaxY = Math.max(bbA_asm.max[1], bbB_asm.max[1]);
+  const asmMinZ = Math.min(bbA_asm.min[2], bbB_asm.min[2]);
+  const asmShift = [-(asmMinX + asmMaxX) * 0.5, -(asmMinY + asmMaxY) * 0.5, -asmMinZ];
+  asmATmp.delete();
+  asmBTmp.delete();
+
+  // 3. Print orientation solids (bare + optional zero-height circular grip collar)
+  const bareAInfo = orientToPrintFrameWithInfo(rawA, R_A);
+  const bareBInfo = orientToPrintFrameWithInfo(rawB, R_B);
+
+  const colA = buildCircularCollar(wasm, bareAInfo.mf, R_A, bareAInfo.t, sTrunc, L, params.bevel, params);
+  const colB = buildCircularCollar(wasm, bareBInfo.mf, R_B, bareBInfo.t, sTrunc, L, params.bevel, params);
+
+  const printAFinalMf = colA ? colA.mf : bareAInfo.mf;
+  const printBFinalMf = colB ? colB.mf : bareBInfo.mf;
+
+  const asmAMf = printToStanding(printAFinalMf, R_A, bareAInfo.t, asmShift);
+  const asmBMf = printToStanding(printBFinalMf, R_B, bareBInfo.t, asmShift);
+
+  const bbStA = asmAMf.boundingBox();
+  const bbStB = asmBMf.boundingBox();
+  const finalHeight = Math.max(bbStA.max[2], bbStB.max[2]) - Math.min(bbStA.min[2], bbStB.min[2]);
+  const heightDeltaMm = Math.max(0, finalHeight - bareHeight);
+
+  // 4. Continuous half-step collision check along solution path (+ traps if requested)
+  // Includes circular grip collars when enabled!
   let maxOverlapMm3 = 0;
   if (runCollisionCheck) {
+    let checkA = rawA;
+    let checkB = rawB;
+    if (colA || colB) {
+      const RT_A = transpose3(R_A);
+      const tInvA = asmAMf.translate([-asmShift[0], -asmShift[1], -asmShift[2]]);
+      const tInvB = asmBMf.translate([-asmShift[0], -asmShift[1], -asmShift[2]]);
+      checkA = tInvA.transform(mat3ToColMajorMat4(RT_A));
+      checkB = tInvB.transform(mat3ToColMajorMat4(RT_A));
+      tInvA.delete();
+      tInvB.delete();
+    }
+
     for (let i = 0; i < puzzle.path.length - 1; i++) {
       const p1 = puzzle.path[i];
       const p2 = puzzle.path[i + 1];
@@ -395,8 +471,8 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
         const dx = (p1[0] * (1 - t) + p2[0] * t) * V;
         const dy = (p1[1] * (1 - t) + p2[1] * t) * V;
         const dz = (p1[2] * (1 - t) + p2[2] * t) * V;
-        const bT = rawB.translate([dx, dy, dz]);
-        const inter = Manifold.intersection(rawA, bT);
+        const bT = checkB.translate([dx, dy, dz]);
+        const inter = Manifold.intersection(checkA, bT);
         const vol = inter.volume();
         if (vol > maxOverlapMm3) maxOverlapMm3 = vol;
         inter.delete();
@@ -412,8 +488,8 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
             const dx = (p1[0] * (1 - t) + p2[0] * t) * V;
             const dy = (p1[1] * (1 - t) + p2[1] * t) * V;
             const dz = (p1[2] * (1 - t) + p2[2] * t) * V;
-            const bT = rawB.translate([dx, dy, dz]);
-            const inter = Manifold.intersection(rawA, bT);
+            const bT = checkB.translate([dx, dy, dz]);
+            const inter = Manifold.intersection(checkA, bT);
             const vol = inter.volume();
             if (vol > maxOverlapMm3) maxOverlapMm3 = vol;
             inter.delete();
@@ -422,66 +498,43 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
         }
       }
     }
+
+    if (checkA !== rawA) checkA.delete();
+    if (checkB !== rawB) checkB.delete();
   }
-
-  // 3. Standing assembled frame (resting on Piece A's truncated corner pedestal at z = 0)
-  const rotMatA = mat3ToColMajorMat4(R_A);
-  const asmATmp = rawA.transform(rotMatA);
-  const asmBTmp = rawB.transform(rotMatA);
-  const bbA_asm = asmATmp.boundingBox();
-  const bbB_asm = asmBTmp.boundingBox();
-  const asmMinX = Math.min(bbA_asm.min[0], bbB_asm.min[0]);
-  const asmMaxX = Math.max(bbA_asm.max[0], bbB_asm.max[0]);
-  const asmMinY = Math.min(bbA_asm.min[1], bbB_asm.min[1]);
-  const asmMaxY = Math.max(bbA_asm.max[1], bbB_asm.max[1]);
-  const asmMinZ = Math.min(bbA_asm.min[2], bbB_asm.min[2]);
-  const asmShift = [-(asmMinX + asmMaxX) * 0.5, -(asmMinY + asmMaxY) * 0.5, -asmMinZ];
-  const asmAMf = asmATmp.translate(asmShift);
-  const asmBMf = asmBTmp.translate(asmShift);
-  asmATmp.delete();
-  asmBTmp.delete();
-
-  // 4. Print orientation solids (bare + breakaway tripod stabilizer fins)
-  const printABareMf = orientToPrintFrame(rawA, R_A);
-  const printBBareMf = orientToPrintFrame(rawB, R_B);
-  const finsAMf = buildTripodFins(wasm, printABareMf, R_A, +1.0, sTrunc, params);
-  const finsBMf = buildTripodFins(wasm, printBBareMf, R_B, -1.0, sTrunc, params);
-
-  const printAFusedMf = finsAMf ? Manifold.union([printABareMf, finsAMf]) : printABareMf;
-  const printBFusedMf = finsBMf ? Manifold.union([printBBareMf, finsBMf]) : printBBareMf;
 
   // Cleanly extract all meshes
   const asmA = extractMesh(asmAMf);
   const asmB = extractMesh(asmBMf);
-  const bareA = extractMesh(printABareMf);
-  const bareB = extractMesh(printBBareMf);
-  const finsA = finsAMf ? extractMesh(finsAMf) : null;
-  const finsB = finsBMf ? extractMesh(finsBMf) : null;
-  const printA = finsAMf ? extractMesh(printAFusedMf) : bareA;
-  const printB = finsBMf ? extractMesh(printBFusedMf) : bareB;
+  const bareA = extractMesh(bareAInfo.mf);
+  const bareB = extractMesh(bareBInfo.mf);
+  const printA = colA ? extractMesh(printAFinalMf) : bareA;
+  const printB = colB ? extractMesh(printBFinalMf) : bareB;
 
-  // 5. Audits (tipping angle bare vs fused, slicer overhang + floating islands)
+  // 5. Audits (tipping angle bare vs collar, slicer overhang + floating islands)
   const bareTipA = auditTipping(bareA);
   const bareTipB = auditTipping(bareB);
-  const tipA = finsAMf ? auditTipping(printA) : bareTipA;
-  const tipB = finsBMf ? auditTipping(printB) : bareTipB;
-  const slicerA = auditSlicer(wasm, printAFusedMf, printA);
-  const slicerB = auditSlicer(wasm, printBFusedMf, printB);
+  const tipA = colA ? auditTipping(printA) : bareTipA;
+  const tipB = colB ? auditTipping(printB) : bareTipB;
+  const slicerA = auditSlicer(wasm, printAFinalMf, printA);
+  const slicerB = auditSlicer(wasm, printBFinalMf, printB);
 
-  // Pedestal side length at z = 0.05
-  const pedAreaA = printABareMf.slice(0.05).area();
+  // Pedestal side length at z = 0.05 (bare corner triangle)
+  const pedAreaCs = bareAInfo.mf.slice(0.05);
+  const pedAreaA = pedAreaCs.area();
+  pedAreaCs.delete();
   const pedSideMm = Math.sqrt((4 * pedAreaA) / SQRT3);
 
   // Plate spacing (side-by-side along X with 14 mm clearance)
-  const bbPA = printAFusedMf.boundingBox();
-  const bbPB = printBFusedMf.boundingBox();
+  const bbPA = printAFinalMf.boundingBox();
+  const bbPB = printBFinalMf.boundingBox();
   const wA = bbPA.max[0] - bbPA.min[0];
   const wB = bbPB.max[0] - bbPB.min[0];
   const plateGap = 14.0;
   const plateOffsetA = [-(wB + plateGap) * 0.5, 0, 0];
   const plateOffsetB = [(wA + plateGap) * 0.5, 0, 0];
 
-  // Exploded offset in cube frame (along true +X exit axis + gentle lift to showcase twin prongs)
+  // Exploded offset in cube frame (along true +X exit axis + gentle lift to showcase internal prongs)
   const expOffsetCube = [L + 14.0, 10.0, 8.0];
   const expOffsetStanding = mulMat3Vec(R_A, expOffsetCube);
 
@@ -494,10 +547,10 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
   rawB.delete();
   asmAMf.delete();
   asmBMf.delete();
-  if (finsAMf) { printAFusedMf.delete(); finsAMf.delete(); }
-  if (finsBMf) { printBFusedMf.delete(); finsBMf.delete(); }
-  printABareMf.delete();
-  printBBareMf.delete();
+  if (colA) colA.mf.delete();
+  if (colB) colB.mf.delete();
+  bareAInfo.mf.delete();
+  bareBInfo.mf.delete();
 
   // Compute standing-frame step translation helper for 3D solve animation
   const getSolveOffsetStanding = (stepFloat) => {
@@ -520,12 +573,9 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
     V,
     L,
     pedSideMm,
+    collarInfo: colA ? colA.info : null,
     asmA,
     asmB,
-    bareA,
-    bareB,
-    finsA,
-    finsB,
     printA,
     printB,
     plateOffsetA,
@@ -552,6 +602,7 @@ export function buildMonolithGeometry(wasm, params, puzzle, options = {}) {
       floatingIslands: slicerA.floatingIslands + slicerB.floatingIslands,
       minTipAngleDeg: Math.min(tipA.tipAngleDeg, tipB.tipAngleDeg),
       maxOverlapMm3,
+      heightDeltaMm,
       pedSideMm,
       totalGrams: gramsA + gramsB,
       plateWidthMm: wA + wB + plateGap,

@@ -35,7 +35,7 @@
           <img src="./assets/favicon.svg" alt="" width="24" height="24" />
           <div class="brand-text">
             <div class="brand-name">PARADOX MONOLITH</div>
-            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.1</div>
+            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.2</div>
           </div>
         </header>
 
@@ -51,7 +51,6 @@
           <div class="toggle-group">
             <button type="button" class="chip" id="btn-xray" title="Semi-transparent Piece A shell">X-Ray</button>
             <button type="button" class="chip active" id="btn-edges" title="Crisp dihedral edge lines">Edges</button>
-            <button type="button" class="chip active" id="btn-fins-vis" title="Highlight breakaway stabilizer fins">Fins</button>
             <button type="button" class="chip" id="btn-fit" title="Reset camera (F)">Fit</button>
           </div>
         </nav>
@@ -94,7 +93,7 @@
     <aside id="drawer">
       <div class="drawer-tabs" role="tablist">
         <button type="button" class="tab active" data-tab="design" role="tab">Design</button>
-        <button type="button" class="tab" data-tab="print" role="tab">Print &amp; Fins</button>
+        <button type="button" class="tab" data-tab="print" role="tab">Grip &amp; Print</button>
         <button type="button" class="tab" data-tab="map" role="tab">Map &amp; Proof</button>
       </div>
 
@@ -173,32 +172,28 @@
           </div>
         </section>
 
-        <!-- TAB 2: PRINT & FINS -->
+        <!-- TAB 2: GRIP & PRINT -->
         <section class="tab-panel" id="panel-print">
-          <div class="field-label">Breakaway Stabilizer Fins</div>
-          <div class="seg-wide" id="fin-mode-pills">
-            <button type="button" class="active" data-fin="tripod">Tripod Fins</button>
-            <button type="button" data-fin="tripod_ring">Tripod + Ring</button>
-            <button type="button" data-fin="off">Off (Brim)</button>
+          <div class="field-label">Circular Grip Collar (Zero Extra Height)</div>
+          <div class="seg-wide" id="collar-mode-pills">
+            <button type="button" class="active" data-collar="collar">Grip Collar</button>
+            <button type="button" data-collar="off">Off (Pure Cube)</button>
           </div>
 
-          <div class="card" id="fin-controls-card">
+          <div class="card" id="collar-controls-card">
             <div class="slider-row">
-              <div class="sl-head"><span>Breakaway Neck</span><strong id="val-finNeck">0.48 mm</strong></div>
-              <input type="range" id="inp-finNeck" min="0.35" max="0.80" step="0.02" value="0.48" />
+              <div class="sl-head"><span>Base Radius</span><strong id="val-collarRadius">50%</strong></div>
+              <input type="range" id="inp-collarRadius" min="0.25" max="0.72" step="0.01" value="0.50" />
             </div>
             <div class="slider-row">
-              <div class="sl-head"><span>Fin Reach</span><strong id="val-finReach">88%</strong></div>
-              <input type="range" id="inp-finReach" min="0.55" max="0.95" step="0.01" value="0.88" />
+              <div class="sl-head"><span>Blend Reach</span><strong id="val-collarBlend">92%</strong></div>
+              <input type="range" id="inp-collarBlend" min="0.35" max="1.00" step="0.01" value="0.92" />
             </div>
             <div class="slider-row">
-              <div class="sl-head"><span>Web Thickness</span><strong id="val-finThick">1.6 mm</strong></div>
-              <input type="range" id="inp-finThick" min="1.0" max="2.4" step="0.1" value="1.6" />
+              <div class="sl-head"><span>Flange Lip</span><strong id="val-collarRim">1.6 mm</strong></div>
+              <input type="range" id="inp-collarRim" min="1.2" max="3.2" step="0.1" value="1.6" />
             </div>
-            <div class="slider-row">
-              <div class="sl-head"><span>Bed Skate Width</span><strong id="val-finPadWidth">5.6 mm</strong></div>
-              <input type="range" id="inp-finPadWidth" min="3.5" max="9.0" step="0.2" value="5.6" />
-            </div>
+            <div class="mini-note" id="collar-note">Ø 58.6 mm base · 12.1 mm finger cove · +0.0 mm height</div>
           </div>
 
           <div class="card">
@@ -223,8 +218,9 @@
           <div class="hint-card">
             <strong>Slicer Tips:</strong> Keep <b>supports OFF</b>, use <b>0.16–0.20 mm</b> layers,
             <b>3–4 walls</b>, <b>gyroid infill (15–20%)</b>, and <b>0.4–0.6 mm Z-hop</b>.
-            After printing, grip each tripod fin sideways near the knife-edge neck and snap cleanly
-            off — finish with a quick deburr pass if desired.
+            With the <b>Grip Collar</b> enabled, both halves print with rock-solid bed stability
+            and zero cleanup — add a small outer brim in your slicer only if your bed adhesion
+            needs extra help (or when printing Pure Cube).
           </div>
         </section>
 

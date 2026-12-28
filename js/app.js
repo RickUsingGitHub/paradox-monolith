@@ -136,14 +136,12 @@ function syncControlsFromParams() {
   $("inp-traps").value = p.traps;
   $("val-traps").textContent = String(p.traps);
 
-  $("inp-finNeck").value = p.finNeck;
-  $("val-finNeck").textContent = `${p.finNeck.toFixed(2)} mm`;
-  $("inp-finReach").value = p.finReach;
-  $("val-finReach").textContent = `${Math.round(p.finReach * 100)}%`;
-  $("inp-finThick").value = p.finThick;
-  $("val-finThick").textContent = `${p.finThick.toFixed(1)} mm`;
-  $("inp-finPadWidth").value = p.finPadWidth;
-  $("val-finPadWidth").textContent = `${p.finPadWidth.toFixed(1)} mm`;
+  $("inp-collarRadius").value = p.collarRadius;
+  $("val-collarRadius").textContent = `${Math.round(p.collarRadius * 100)}%`;
+  $("inp-collarBlend").value = p.collarBlend;
+  $("val-collarBlend").textContent = `${Math.round(p.collarBlend * 100)}%`;
+  $("inp-collarRim").value = p.collarRim;
+  $("val-collarRim").textContent = `${p.collarRim.toFixed(1)} mm`;
 
   const pedEl = $("inp-pedestalVoxels");
   pedEl.min = String(Math.max(2.3, p.gridN * 0.30).toFixed(2));
@@ -157,10 +155,10 @@ function syncControlsFromParams() {
   document.querySelectorAll("#diff-pills button").forEach((b) => {
     b.classList.toggle("active", b.dataset.diff === p.difficulty);
   });
-  document.querySelectorAll("#fin-mode-pills button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.fin === p.finMode);
+  document.querySelectorAll("#collar-mode-pills button").forEach((b) => {
+    b.classList.toggle("active", b.dataset.collar === p.collarMode);
   });
-  $("fin-controls-card").classList.toggle("disabled", p.finMode === "off");
+  $("collar-controls-card").classList.toggle("disabled", p.collarMode === "off");
 
   document.querySelectorAll(".preset-chip").forEach((c) => {
     const pr = PRESETS.find((x) => x.id === c.dataset.preset);
@@ -208,13 +206,24 @@ function updateUIReadouts(buildMs = 0) {
   slider.value = String(state.step);
   updateStepReadout();
 
-  // Pedestal note
+  // Pedestal & Grip Collar readouts
   $("pedestal-note").textContent =
     `Flat equilateral triangle pedestal: ~${a.pedSideMm.toFixed(1)} mm side resting on z = 0`;
+  const ci = g.collarInfo;
+  if (ci) {
+    $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}% · R ${ci.rBase.toFixed(1)} mm`;
+    $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}% · z=${ci.zTop.toFixed(1)} mm`;
+    $("collar-note").textContent =
+      `Ø ${(ci.rBase * 2).toFixed(1)} mm base · ${ci.coveDepth.toFixed(1)} mm finger cove · +${a.heightDeltaMm.toFixed(2)} mm height`;
+  } else {
+    $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}%`;
+    $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}%`;
+    $("collar-note").textContent = "Pure cube silhouette — add a small slicer brim if needed";
+  }
 
-  // Print & Fins audit table
-  const finOn = state.params.finMode !== "off";
-  const fmtTip = (x) => finOn
+  // Grip & Print audit table
+  const collarOn = state.params.collarMode === "collar";
+  const fmtTip = (x) => collarOn
     ? `${x.tipAngleDeg.toFixed(1)}° <span style="opacity:.6;font-size:10px">(was ${x.bareTipAngleDeg.toFixed(1)}°)</span>`
     : `${x.tipAngleDeg.toFixed(1)}°`;
   $("audit-tbody").innerHTML = `
@@ -410,10 +419,6 @@ function wireUI() {
     const on = e.currentTarget.classList.toggle("active");
     state.viewer.setEdges(on);
   });
-  $("btn-fins-vis").addEventListener("click", (e) => {
-    const on = e.currentTarget.classList.toggle("active");
-    state.viewer.setShowFins(on);
-  });
   $("btn-fit").addEventListener("click", () => state.viewer.fitView(true));
 
   // Drawer tabs
@@ -530,10 +535,9 @@ function wireUI() {
   bindSlider("inp-clearance", "clearance", (v) => `${v.toFixed(2)} mm`, 120);
   bindSlider("inp-bevel", "bevel", (v) => `${v.toFixed(1)} mm`, 120);
   bindSlider("inp-traps", "traps", (v) => `${v}`, 180);
-  bindSlider("inp-finNeck", "finNeck", (v) => `${v.toFixed(2)} mm`, 140);
-  bindSlider("inp-finReach", "finReach", (v) => `${Math.round(v * 100)}%`, 140);
-  bindSlider("inp-finThick", "finThick", (v) => `${v.toFixed(1)} mm`, 140);
-  bindSlider("inp-finPadWidth", "finPadWidth", (v) => `${v.toFixed(1)} mm`, 140);
+  bindSlider("inp-collarRadius", "collarRadius", (v) => `${Math.round(v * 100)}%`, 150);
+  bindSlider("inp-collarBlend", "collarBlend", (v) => `${Math.round(v * 100)}%`, 150);
+  bindSlider("inp-collarRim", "collarRim", (v) => `${v.toFixed(1)} mm`, 150);
   bindSlider("inp-pedestalVoxels", "pedestalVoxels", (v) => `${v.toFixed(2)} vox`, 140);
 
   // Segmented choices
@@ -555,9 +559,9 @@ function wireUI() {
       rebuild({ forceEvolve: true });
     });
   });
-  document.querySelectorAll("#fin-mode-pills button").forEach((b) => {
+  document.querySelectorAll("#collar-mode-pills button").forEach((b) => {
     b.addEventListener("click", () => {
-      state.params.finMode = b.dataset.fin;
+      state.params.collarMode = b.dataset.collar;
       rebuild({ refit: state.viewer.viewMode === "plate" });
     });
   });
