@@ -149,7 +149,7 @@ async function main() {
         assert.ok(r.typicalLo <= r.typicalHi, `typicalLo <= typicalHi (${gridN},${prongs},${difficulty})`);
         assert.ok(r.typicalHi <= r.reliableMax, `typicalHi <= reliableMax (${gridN},${prongs},${difficulty})`);
         assert.ok(r.reliableMax <= r.maxAchievable, `reliableMax <= maxAchievable (${gridN},${prongs},${difficulty})`);
-        assert.ok(r.maxAchievable <= 29, `maxAchievable <= 29 (${gridN},${prongs},${difficulty})`);
+        assert.ok(r.maxAchievable <= 36, `maxAchievable <= 36 (${gridN},${prongs},${difficulty})`);
         assert.ok(r.reliableMax >= prevDiffRel, `reliableMax monotonic in difficulty`);
         assert.ok(r.maxAchievable >= prevDiffMax, `maxAchievable monotonic in difficulty`);
         prevDiffRel = r.reliableMax;
@@ -160,11 +160,16 @@ async function main() {
     }
   }
   assert.equal(estimateLevelRange({ gridN: 10, prongs: 2, difficulty: "hard" }).championTurns, 22);
+  assert.ok(estimateLevelRange({ gridN: 11, prongs: 3, difficulty: "hard" }).maxAchievable >= 34);
+  assert.ok(estimateLevelRange({ gridN: 11, prongs: 3, difficulty: "extreme" }).maxAchievable >= 34);
 
   // minLevel URL hash round-trip
   const mlOn = clampParams({ ...DEFAULT_PARAMS, minLevel: 18 });
   assert.equal(paramsFromHash(paramsToHash(mlOn)).minLevel, 18);
   assert.ok(paramsToHash(mlOn).includes("ml=18"));
+  const ml34 = clampParams({ ...DEFAULT_PARAMS, minLevel: 34 });
+  assert.equal(paramsFromHash(paramsToHash(ml34)).minLevel, 34);
+  assert.ok(paramsToHash(ml34).includes("ml=34"));
   const mlOff = clampParams({ ...DEFAULT_PARAMS, minLevel: 0 });
   assert.equal(paramsFromHash(paramsToHash(mlOff)).minLevel, 0);
   assert.ok(!paramsToHash(mlOff).includes("ml="));

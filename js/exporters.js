@@ -318,7 +318,7 @@ export function renderSolutionCardCanvas(params, puzzle, audit, drawCSpaceFn) {
   ctx.fillStyle = "#3A4456";
   ctx.font = "500 28px system-ui, sans-serif";
   ctx.fillText(`Level ${puzzle.turns}  ·  ${puzzle.backSteps} Inward Collapses`, ex, fy + 675);
-  ctx.fillText(`${puzzle.deadEnds} Dead-End Traps  ·  0 Magnets`, ex, fy + 718);
+  ctx.fillText(`${puzzle.deadEnds} Dead-End Traps  ·  ${puzzle.prongs.length} Internal Prongs`, ex, fy + 718);
 
   // To / From lines
   ctx.textAlign = "left";

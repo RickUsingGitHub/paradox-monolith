@@ -2,7 +2,7 @@
  * Paradox Monolith Studio — Parameters, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.1";
 
 export const DEFAULT_PARAMS = {
   name: "paradox_monolith",
@@ -67,7 +67,7 @@ export function clampParams(raw) {
   p.difficulty = ["standard", "hard", "extreme"].includes(p.difficulty) ? p.difficulty : "hard";
   p.seed = Math.abs(Math.round(Number(p.seed) || 0)) % 999999999;
   const ml = Math.round(Number(p.minLevel) || 0);
-  p.minLevel = ml >= 4 ? clamp(ml, 4, 35) : 0;
+  p.minLevel = ml >= 4 ? clamp(ml, 4, 40) : 0;
   p.finMode = ["tripod", "tripod_ring", "off"].includes(p.finMode) ? p.finMode : "tripod";
   p.finReach = round2(clamp(Number(p.finReach) || 0.88, 0.55, 0.95));
   p.finThick = round2(clamp(Number(p.finThick) || 1.6, 1.0, 2.4));

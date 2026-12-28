@@ -477,62 +477,62 @@ export function rebuildFromRawPuzzle(rawPuzzle) {
 const LEVEL_TABLE = {
   7: {
     2: {
-      standard: { typicalLo: 7, typicalHi: 10, reliableMax: 10, maxAchievable: 12 },
-      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 11, maxAchievable: 13 },
-      extreme:  { typicalLo: 8, typicalHi: 11, reliableMax: 11, maxAchievable: 15 },
+      standard: { typicalLo: 7, typicalHi: 10, reliableMax: 10, maxAchievable: 14 },
+      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 11, maxAchievable: 15 },
+      extreme:  { typicalLo: 8, typicalHi: 11, reliableMax: 11, maxAchievable: 17 },
     },
     3: {
-      standard: { typicalLo: 7, typicalHi: 9, reliableMax: 10, maxAchievable: 12 },
-      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 10, maxAchievable: 12 },
-      extreme:  { typicalLo: 9, typicalHi: 10, reliableMax: 11, maxAchievable: 13 },
+      standard: { typicalLo: 7, typicalHi: 9, reliableMax: 10, maxAchievable: 14 },
+      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 10, maxAchievable: 14 },
+      extreme:  { typicalLo: 9, typicalHi: 10, reliableMax: 11, maxAchievable: 15 },
     },
   },
   8: {
     2: {
-      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 15 },
-      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 16 },
-      extreme:  { typicalLo: 11, typicalHi: 14, reliableMax: 15, maxAchievable: 17 },
+      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 18 },
+      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 19 },
+      extreme:  { typicalLo: 11, typicalHi: 14, reliableMax: 15, maxAchievable: 20 },
     },
     3: {
-      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 15 },
-      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 16 },
-      extreme:  { typicalLo: 11, typicalHi: 13, reliableMax: 14, maxAchievable: 17 },
+      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 18 },
+      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 19 },
+      extreme:  { typicalLo: 11, typicalHi: 13, reliableMax: 14, maxAchievable: 20 },
     },
   },
   9: {
     2: {
-      standard: { typicalLo: 12, typicalHi: 15, reliableMax: 16, maxAchievable: 18 },
-      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 20 },
-      extreme:  { typicalLo: 13, typicalHi: 17, reliableMax: 19, maxAchievable: 22 },
+      standard: { typicalLo: 12, typicalHi: 15, reliableMax: 16, maxAchievable: 22 },
+      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 24 },
+      extreme:  { typicalLo: 13, typicalHi: 17, reliableMax: 19, maxAchievable: 26 },
     },
     3: {
-      standard: { typicalLo: 12, typicalHi: 14, reliableMax: 15, maxAchievable: 18 },
-      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 20 },
-      extreme:  { typicalLo: 14, typicalHi: 16, reliableMax: 18, maxAchievable: 21 },
+      standard: { typicalLo: 12, typicalHi: 14, reliableMax: 15, maxAchievable: 22 },
+      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 24 },
+      extreme:  { typicalLo: 14, typicalHi: 16, reliableMax: 18, maxAchievable: 25 },
     },
   },
   10: {
     2: {
-      standard: { typicalLo: 14, typicalHi: 18, reliableMax: 20, maxAchievable: 23 },
-      hard:     { typicalLo: 15, typicalHi: 20, reliableMax: 21, maxAchievable: 24 },
-      extreme:  { typicalLo: 16, typicalHi: 20, reliableMax: 21, maxAchievable: 25 },
+      standard: { typicalLo: 14, typicalHi: 18, reliableMax: 20, maxAchievable: 27 },
+      hard:     { typicalLo: 15, typicalHi: 20, reliableMax: 21, maxAchievable: 29 },
+      extreme:  { typicalLo: 16, typicalHi: 20, reliableMax: 21, maxAchievable: 30 },
     },
     3: {
-      standard: { typicalLo: 13, typicalHi: 17, reliableMax: 18, maxAchievable: 23 },
-      hard:     { typicalLo: 14, typicalHi: 19, reliableMax: 21, maxAchievable: 24 },
-      extreme:  { typicalLo: 16, typicalHi: 19, reliableMax: 21, maxAchievable: 25 },
+      standard: { typicalLo: 13, typicalHi: 17, reliableMax: 18, maxAchievable: 27 },
+      hard:     { typicalLo: 14, typicalHi: 19, reliableMax: 21, maxAchievable: 29 },
+      extreme:  { typicalLo: 16, typicalHi: 19, reliableMax: 21, maxAchievable: 30 },
     },
   },
   11: {
     2: {
-      standard: { typicalLo: 16, typicalHi: 20, reliableMax: 22, maxAchievable: 26 },
-      hard:     { typicalLo: 16, typicalHi: 21, reliableMax: 23, maxAchievable: 27 },
-      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 29 },
+      standard: { typicalLo: 16, typicalHi: 20, reliableMax: 22, maxAchievable: 32 },
+      hard:     { typicalLo: 16, typicalHi: 21, reliableMax: 23, maxAchievable: 34 },
+      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 36 },
     },
     3: {
-      standard: { typicalLo: 16, typicalHi: 19, reliableMax: 22, maxAchievable: 26 },
-      hard:     { typicalLo: 17, typicalHi: 22, reliableMax: 23, maxAchievable: 28 },
-      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 29 },
+      standard: { typicalLo: 16, typicalHi: 19, reliableMax: 22, maxAchievable: 32 },
+      hard:     { typicalLo: 17, typicalHi: 22, reliableMax: 23, maxAchievable: 34 },
+      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 36 },
     },
   },
 };
@@ -549,7 +549,7 @@ export function estimateLevelRange(params) {
     prongs,
     difficulty,
     ...stats,
-    globalMax: 29,
+    globalMax: 36,
     championTurns: (gridN === 10 && prongs === 2 && difficulty === "hard") ? 22 : null,
   };
 }

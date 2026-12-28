@@ -467,9 +467,10 @@ function wireUI() {
     $("btn-evolve-label").textContent = "■ Stop";
     metaEl.textContent = `Searching LVL ≥ ${target}… starting`;
 
+    const range = estimateLevelRange(state.params);
     const yieldEvery = state.params.gridN <= 8 ? 2 : 1;
     const yieldFn = (attempt) => (attempt % yieldEvery === 0 ? new Promise((r) => setTimeout(r, 0)) : null);
-    const maxAttempts = 200;
+    const maxAttempts = target > range.reliableMax ? 500 : 200;
 
     const res = await searchPuzzleForMinLevel(state.params, {
       minLevel: target,
