@@ -35,7 +35,7 @@
           <img src="./assets/favicon.svg" alt="" width="24" height="24" />
           <div class="brand-text">
             <div class="brand-name">PARADOX MONOLITH</div>
-            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.0</div>
+            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.1</div>
           </div>
         </header>
 
@@ -111,8 +111,16 @@
                 <input type="number" id="inp-seed" min="0" max="999999999" value="2026" />
               </div>
               <button type="button" class="btn-amber" id="btn-evolve">
-                <span>↻ Evolve New</span>
+                <span id="btn-evolve-label">↻ Evolve New</span>
               </button>
+            </div>
+            <div class="min-lvl-wrap">
+              <div class="sl-head">
+                <span>Evolve Min LVL</span>
+                <strong id="val-minLevel" class="min-lvl-val off">Off (any)</strong>
+              </div>
+              <input type="range" id="inp-minLevel" min="3" max="24" step="1" value="3" aria-label="Minimum level target for Evolve New" />
+              <div class="max-lvl-note" id="max-lvl-note"></div>
             </div>
             <div class="build-meta" id="build-meta">Curated Champion · Ready</div>
           </div>

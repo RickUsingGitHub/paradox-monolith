@@ -8,7 +8,7 @@ import {
   DEFAULT_PARAMS, PRESETS, clampParams, paramsFromHash, paramsToHash,
   parseDesign, puzzleKey, serializeDesign,
 } from "./params.js";
-import { evolvePuzzle, rebuildFromRawPuzzle } from "./solver.js";
+import { estimateLevelRange, evolvePuzzle, rebuildFromRawPuzzle, searchPuzzleForMinLevel } from "./solver.js";
 import { buildMonolithGeometry } from "./geometry.js";
 import {
   build3MF, buildBinarySTL, mergeMeshes, renderSolutionCardCanvas,
@@ -37,6 +37,10 @@ const state = {
   spoilerOpen: false,
   lastTick: 0,
   rebuildTimer: 0,
+  searching: false,
+  searchCancel: false,
+  searchToken: 0,
+  lastSearchInfo: "",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -55,9 +59,72 @@ function setLoader(visible, text = "") {
   el.classList.toggle("done", !visible);
 }
 
+function clampMinLevelToSettings() {
+  const range = estimateLevelRange(state.params);
+  if (state.params.minLevel > range.maxAchievable) {
+    state.params.minLevel = range.maxAchievable >= 4 ? range.maxAchievable : 0;
+  }
+  return range;
+}
+
+function updateMinLevelUI() {
+  const range = clampMinLevelToSettings();
+  const slider = $("inp-minLevel");
+  slider.max = String(range.maxAchievable);
+  slider.value = String(state.params.minLevel >= 4 ? state.params.minLevel : 3);
+
+  const valEl = $("val-minLevel");
+  if (state.params.minLevel === 0) {
+    valEl.textContent = "Off (any)";
+    valEl.className = "min-lvl-val off";
+  } else if (state.params.minLevel <= range.reliableMax) {
+    valEl.textContent = `≥ ${state.params.minLevel}`;
+    valEl.className = "min-lvl-val";
+  } else {
+    valEl.textContent = `≥ ${state.params.minLevel} · rare`;
+    valEl.className = "min-lvl-val rare";
+  }
+
+  const diffLabel = { standard: "Standard", hard: "Hard", extreme: "Extreme" }[range.difficulty];
+  let subLine;
+  if (state.params.minLevel > range.reliableMax) {
+    subLine = `Target ≥${state.params.minLevel} is rare (≤${range.reliableMax} hits fast; Stop anytime)`;
+  } else if (range.gridN < 11 && range.difficulty !== "extreme") {
+    subLine = `Fast retry ≤LVL ${range.reliableMax} · Raise Grid N or Extreme for up to ~LVL ${range.globalMax}`;
+  } else if (range.gridN < 11) {
+    subLine = `Fast retry ≤LVL ${range.reliableMax} · Raise Grid N to 11×11 for up to ~LVL ${range.globalMax}`;
+  } else if (range.difficulty !== "extreme") {
+    subLine = `Fast retry ≤LVL ${range.reliableMax} · Switch to Extreme for up to ~LVL ${range.globalMax}`;
+  } else {
+    subLine = `Fast retry ≤LVL ${range.reliableMax} · Highest solver ceiling (~LVL ${range.globalMax})`;
+  }
+
+  $("max-lvl-note").innerHTML =
+    `Max for ${range.gridN}×${range.gridN} · ${range.prongs}P · ${diffLabel}: <strong>~LVL ${range.maxAchievable}</strong> (typical ${range.typicalLo}–${range.typicalHi})` +
+    `<div class="max-lvl-sub">${subLine}</div>`;
+
+  const evolveBtn = $("btn-evolve");
+  evolveBtn.classList.toggle("searching", state.searching);
+  if (!state.searching) {
+    $("btn-evolve-label").textContent = "↻ Evolve New";
+  }
+}
+
+function cancelSearch({ quiet = false } = {}) {
+  if (!state.searching) return;
+  state.searchCancel = true;
+  state.searchToken++;
+  state.searching = false;
+  $("btn-evolve").classList.remove("searching");
+  $("btn-evolve-label").textContent = "↻ Evolve New";
+  $("build-meta").classList.remove("searching");
+  if (!quiet) toast("Search cancelled");
+}
+
 function syncControlsFromParams() {
   const p = state.params;
   $("inp-seed").value = p.seed;
+  updateMinLevelUI();
   $("inp-gridN").value = p.gridN;
   $("val-gridN").textContent = `${p.gridN}×${p.gridN}×${p.gridN}`;
   $("inp-cubeSize").value = p.cubeSize;
@@ -113,7 +180,7 @@ function updateUIReadouts(buildMs = 0) {
   const a = g.audit;
 
   $("build-meta").textContent =
-    `${pz.isChampion ? "Curated Champion" : "Evolved Seed " + state.params.seed} · Level ${pz.turns} · ${buildMs.toFixed(0)} ms`;
+    `${pz.isChampion ? "Curated Champion" : "Evolved Seed " + state.params.seed} · Level ${pz.turns}${state.lastSearchInfo} · ${buildMs.toFixed(0)} ms`;
 
   // Telemetry strip
   $("tel-level").textContent = `LVL ${pz.turns} · ${pz.backSteps} REV · ${pz.deadEnds} TRAPS`;
@@ -315,8 +382,10 @@ function wireUI() {
     btn.dataset.preset = pr.id;
     btn.innerHTML = `<div class="preset-title">${pr.label}</div><div class="preset-desc">${pr.desc}</div>`;
     btn.addEventListener("click", () => {
+      cancelSearch({ quiet: true });
       stopPlayback();
       state.params = clampParams({ ...state.params, ...pr.params });
+      state.lastSearchInfo = "";
       state.step = 0;
       rebuild({ refit: true });
       toast(`Loaded ${pr.label}`);
@@ -359,26 +428,96 @@ function wireUI() {
 
   // Seed & Evolve
   $("inp-seed").addEventListener("change", (e) => {
+    cancelSearch({ quiet: true });
+    state.lastSearchInfo = "";
     state.params.seed = Math.abs(Math.round(Number(e.target.value) || 0));
     rebuild({ forceEvolve: true });
   });
-  $("btn-evolve").addEventListener("click", () => {
+  $("inp-minLevel").addEventListener("input", (e) => {
+    const val = Number(e.target.value);
+    state.params.minLevel = val <= 3 ? 0 : val;
+    updateMinLevelUI();
+    try {
+      history.replaceState(null, "", paramsToHash(state.params));
+    } catch (_) {}
+  });
+  $("btn-evolve").addEventListener("click", async () => {
+    if (state.searching) {
+      state.searchCancel = true;
+      $("btn-evolve-label").textContent = "■ Stopping…";
+      return;
+    }
     stopPlayback();
-    state.params.seed = Math.floor(Math.random() * 999999) + 1;
-    state.step = 0;
-    rebuild({ forceEvolve: true, refit: false });
-    toast(`Evolved Level ${state.puzzle.turns} puzzle (seed ${state.params.seed})`);
+    const target = state.params.minLevel;
+    if (target < 4) {
+      state.params.seed = Math.floor(Math.random() * 999999) + 1;
+      state.lastSearchInfo = "";
+      state.step = 0;
+      rebuild({ forceEvolve: true, refit: false });
+      toast(`Evolved Level ${state.puzzle.turns} puzzle (seed ${state.params.seed})`);
+      return;
+    }
+
+    const token = ++state.searchToken;
+    state.searching = true;
+    state.searchCancel = false;
+    updateMinLevelUI();
+    const metaEl = $("build-meta");
+    metaEl.classList.add("searching");
+    $("btn-evolve-label").textContent = "■ Stop";
+    metaEl.textContent = `Searching LVL ≥ ${target}… starting`;
+
+    const yieldEvery = state.params.gridN <= 8 ? 2 : 1;
+    const yieldFn = (attempt) => (attempt % yieldEvery === 0 ? new Promise((r) => setTimeout(r, 0)) : null);
+    const maxAttempts = 200;
+
+    const res = await searchPuzzleForMinLevel(state.params, {
+      minLevel: target,
+      maxAttempts,
+      shouldStop: () => state.searchCancel || token !== state.searchToken,
+      yieldFn,
+      onProgress: ({ attempt, bestTurns }) => {
+        if (token !== state.searchToken) return;
+        metaEl.textContent = `Searching LVL ≥ ${target}… try #${attempt}/${maxAttempts} · best: LVL ${bestTurns}`;
+        $("btn-evolve-label").textContent = state.searchCancel ? "■ Stopping…" : `■ Stop (#${attempt})`;
+      },
+    });
+
+    if (token !== state.searchToken) return;
+    state.searching = false;
+    state.searchCancel = false;
+    metaEl.classList.remove("searching");
+    updateMinLevelUI();
+
+    if (res && res.puzzle) {
+      state.params.seed = res.seed;
+      state.step = 0;
+      state.lastSearchInfo = res.metTarget ? ` (${res.attempts} ${res.attempts === 1 ? "try" : "tries"})` : "";
+      rebuild({ customPuzzle: res.puzzle, refit: false });
+      if (res.metTarget) {
+        toast(`Found LVL ${res.puzzle.turns} in ${res.attempts} ${res.attempts === 1 ? "try" : "tries"} (seed ${res.seed})`);
+      } else if (res.cancelled) {
+        toast(`Stopped at try ${res.attempts} — loaded best: LVL ${res.puzzle.turns} (seed ${res.seed})`, 3600);
+      } else {
+        toast(`Max ${maxAttempts} tries reached — loaded best: LVL ${res.puzzle.turns} (seed ${res.seed})`, 3800);
+      }
+    }
   });
 
   // Sliders
   const bindSlider = (id, key, fmt, delay = 140) => {
     $(id).addEventListener("input", (e) => {
       const val = Number(e.target.value);
+      if (key === "gridN" || key === "traps") {
+        cancelSearch({ quiet: true });
+        state.lastSearchInfo = "";
+      }
       state.params[key] = val;
       if (key === "gridN") {
         // Keep pedestal proportionally scaled when switching grid N
         state.params.pedestalVoxels = Math.round(val * 0.345 * 20) / 20;
         $("val-gridN").textContent = `${val}×${val}×${val}`;
+        updateMinLevelUI();
       } else {
         $(`val-${key}`).textContent = fmt(val);
       }
@@ -399,13 +538,19 @@ function wireUI() {
   // Segmented choices
   document.querySelectorAll("#prong-pills button").forEach((b) => {
     b.addEventListener("click", () => {
+      cancelSearch({ quiet: true });
+      state.lastSearchInfo = "";
       state.params.prongs = Number(b.dataset.prongs);
+      updateMinLevelUI();
       rebuild({ forceEvolve: true });
     });
   });
   document.querySelectorAll("#diff-pills button").forEach((b) => {
     b.addEventListener("click", () => {
+      cancelSearch({ quiet: true });
+      state.lastSearchInfo = "";
       state.params.difficulty = b.dataset.diff;
+      updateMinLevelUI();
       rebuild({ forceEvolve: true });
     });
   });
@@ -512,6 +657,8 @@ function wireUI() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      cancelSearch({ quiet: true });
+      state.lastSearchInfo = "";
       const { params, rawPuzzle } = parseDesign(await file.text());
       state.params = params;
       const pz = rawPuzzle ? rebuildFromRawPuzzle(rawPuzzle) : null;
@@ -536,6 +683,7 @@ async function boot() {
   try {
     const fromHash = paramsFromHash(window.location.hash);
     if (fromHash) state.params = fromHash;
+    clampMinLevelToSettings();
 
     state.viewer = new StudioViewer($("viewport"));
     state.map = new CSpaceMap($("cspace-canvas"));
@@ -562,6 +710,8 @@ async function boot() {
         audit: state.geom?.audit,
         viewMode: state.viewer?.viewMode,
       }),
+      getLevelRange: () => estimateLevelRange(state.params),
+      isSearching: () => state.searching,
       setView,
       setStep: (s) => {
         state.step = s;

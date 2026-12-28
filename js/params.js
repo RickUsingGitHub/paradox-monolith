@@ -2,7 +2,7 @@
  * Paradox Monolith Studio — Parameters, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.1.0";
 
 export const DEFAULT_PARAMS = {
   name: "paradox_monolith",
@@ -15,6 +15,7 @@ export const DEFAULT_PARAMS = {
   traps: 5,
   difficulty: "hard",
   seed: 2026,
+  minLevel: 0,
   finMode: "tripod",      // "tripod" | "tripod_ring" | "off"
   finReach: 0.88,
   finThick: 1.6,
@@ -65,6 +66,8 @@ export function clampParams(raw) {
   p.traps = Math.round(clamp(Number.isFinite(Number(p.traps)) ? Number(p.traps) : 5, 0, 6));
   p.difficulty = ["standard", "hard", "extreme"].includes(p.difficulty) ? p.difficulty : "hard";
   p.seed = Math.abs(Math.round(Number(p.seed) || 0)) % 999999999;
+  const ml = Math.round(Number(p.minLevel) || 0);
+  p.minLevel = ml >= 4 ? clamp(ml, 4, 35) : 0;
   p.finMode = ["tripod", "tripod_ring", "off"].includes(p.finMode) ? p.finMode : "tripod";
   p.finReach = round2(clamp(Number(p.finReach) || 0.88, 0.55, 0.95));
   p.finThick = round2(clamp(Number(p.finThick) || 1.6, 1.0, 2.4));
@@ -91,6 +94,7 @@ export function paramsToHash(params) {
   q.set("tr", String(p.traps));
   q.set("d", p.difficulty);
   q.set("seed", String(p.seed));
+  if (p.minLevel >= 4) q.set("ml", String(p.minLevel));
   q.set("fin", p.finMode);
   q.set("fr", String(p.finReach));
   q.set("ft", String(p.finThick));
@@ -104,7 +108,7 @@ export function paramsFromHash(hashStr) {
   if (!hashStr || hashStr.length < 2) return null;
   const raw = hashStr.startsWith("#") ? hashStr.slice(1) : hashStr;
   const q = new URLSearchParams(raw);
-  if (!q.has("n") && !q.has("seed") && !q.has("fin")) return null;
+  if (!q.has("n") && !q.has("seed") && !q.has("fin") && !q.has("ml")) return null;
   const out = { ...DEFAULT_PARAMS };
   if (q.has("n")) out.gridN = Number(q.get("n"));
   if (q.has("s")) out.cubeSize = Number(q.get("s"));
@@ -115,6 +119,7 @@ export function paramsFromHash(hashStr) {
   if (q.has("tr")) out.traps = Number(q.get("tr"));
   if (q.has("d")) out.difficulty = q.get("d");
   if (q.has("seed")) out.seed = Number(q.get("seed"));
+  if (q.has("ml")) out.minLevel = Number(q.get("ml"));
   if (q.has("fin")) out.finMode = q.get("fin");
   if (q.has("fr")) out.finReach = Number(q.get("fr"));
   if (q.has("ft")) out.finThick = Number(q.get("ft"));

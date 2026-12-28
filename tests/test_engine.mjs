@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import Module from "../vendor/manifold.js";
 import { DEFAULT_PARAMS, clampParams, paramsFromHash, paramsToHash, parseDesign, serializeDesign } from "../js/params.js";
-import { evolvePuzzle, isOrSupportedA, isOrSupportedB, rebuildFromRawPuzzle } from "../js/solver.js";
+import { estimateLevelRange, evolvePuzzle, isOrSupportedA, isOrSupportedB, rebuildFromRawPuzzle, searchPuzzleForMinLevel } from "../js/solver.js";
 import { buildMonolithGeometry } from "../js/geometry.js";
 import { build3MF, buildBinarySTL, edgeCheck, mergeMeshes, translateMesh } from "../js/exporters.js";
 
@@ -136,6 +136,68 @@ async function main() {
   assert.equal(rebuilt.turns, champ.turns);
   assert.deepEqual(rebuilt.moves, champ.moves);
   console.log("6. URL hash & .monolith JSON round-trip OK");
+
+  // --- Section 7: Level Range Estimates, minLevel Hash & Targeted Retry ---
+  for (const prongs of [2, 3]) {
+    let prevMax = 0;
+    for (const gridN of [7, 8, 9, 10, 11]) {
+      let prevDiffRel = 0;
+      let prevDiffMax = 0;
+      for (const difficulty of ["standard", "hard", "extreme"]) {
+        const r = estimateLevelRange({ gridN, prongs, difficulty });
+        assert.ok(r.typicalLo >= 4, `typicalLo >= 4 (${gridN},${prongs},${difficulty})`);
+        assert.ok(r.typicalLo <= r.typicalHi, `typicalLo <= typicalHi (${gridN},${prongs},${difficulty})`);
+        assert.ok(r.typicalHi <= r.reliableMax, `typicalHi <= reliableMax (${gridN},${prongs},${difficulty})`);
+        assert.ok(r.reliableMax <= r.maxAchievable, `reliableMax <= maxAchievable (${gridN},${prongs},${difficulty})`);
+        assert.ok(r.maxAchievable <= 29, `maxAchievable <= 29 (${gridN},${prongs},${difficulty})`);
+        assert.ok(r.reliableMax >= prevDiffRel, `reliableMax monotonic in difficulty`);
+        assert.ok(r.maxAchievable >= prevDiffMax, `maxAchievable monotonic in difficulty`);
+        prevDiffRel = r.reliableMax;
+        prevDiffMax = r.maxAchievable;
+      }
+      assert.ok(prevDiffMax >= prevMax, `maxAchievable monotonic in N`);
+      prevMax = prevDiffMax;
+    }
+  }
+  assert.equal(estimateLevelRange({ gridN: 10, prongs: 2, difficulty: "hard" }).championTurns, 22);
+
+  // minLevel URL hash round-trip
+  const mlOn = clampParams({ ...DEFAULT_PARAMS, minLevel: 18 });
+  assert.equal(paramsFromHash(paramsToHash(mlOn)).minLevel, 18);
+  assert.ok(paramsToHash(mlOn).includes("ml=18"));
+  const mlOff = clampParams({ ...DEFAULT_PARAMS, minLevel: 0 });
+  assert.equal(paramsFromHash(paramsToHash(mlOff)).minLevel, 0);
+  assert.ok(!paramsToHash(mlOff).includes("ml="));
+
+  // Targeted retry hits reachable target & preserves exact seed determinism
+  const targetParams = clampParams({ ...DEFAULT_PARAMS, gridN: 8, prongs: 2, traps: 3, difficulty: "standard", seed: 1 });
+  const hit = await searchPuzzleForMinLevel(targetParams, { minLevel: 12, maxAttempts: 80 });
+  assert.equal(hit.metTarget, true, "expected to find N=8 LVL >= 12 within 80 tries");
+  assert.ok(hit.puzzle.turns >= 12);
+  assert.ok(hit.attempts >= 1 && hit.attempts <= 80);
+  const replayed = evolvePuzzle({ ...targetParams, seed: hit.seed });
+  assert.deepEqual(replayed.moves, hit.puzzle.moves, "winning seed must be bit-for-bit deterministic");
+
+  // Capped fallback returns best puzzle seen
+  const capParams = clampParams({ ...DEFAULT_PARAMS, gridN: 7, prongs: 2, traps: 2, difficulty: "standard", seed: 7 });
+  const capped = await searchPuzzleForMinLevel(capParams, { minLevel: 25, maxAttempts: 5 });
+  assert.equal(capped.metTarget, false);
+  assert.equal(capped.attempts, 5);
+  assert.equal(capped.puzzle.turns, capped.bestTurns);
+  assert.ok(capped.puzzle.turns >= 4);
+
+  // Early cancellation stops at requested attempt & returns valid best puzzle
+  let seen = 0;
+  const stopped = await searchPuzzleForMinLevel(capParams, {
+    minLevel: 25,
+    maxAttempts: 40,
+    shouldStop: () => seen >= 3,
+    onProgress: ({ attempt }) => { seen = attempt; },
+  });
+  assert.equal(stopped.cancelled, true);
+  assert.equal(stopped.attempts, 3);
+  assert.ok(stopped.puzzle && stopped.puzzle.turns >= 4);
+  console.log(`7. Level range estimates, minLevel hash & targeted retry OK (hit LVL ${hit.puzzle.turns} in ${hit.attempts} tries)`);
 
   console.log("\nALL PARADOX MONOLITH ENGINE TESTS PASSED");
 }

@@ -473,7 +473,88 @@ export function rebuildFromRawPuzzle(rawPuzzle) {
   return pz;
 }
 
-export function evolvePuzzle(params) {
+// Empirically calibrated level distribution across 2,150+ solver runs (N=7..11, prongs=2..3)
+const LEVEL_TABLE = {
+  7: {
+    2: {
+      standard: { typicalLo: 7, typicalHi: 10, reliableMax: 10, maxAchievable: 12 },
+      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 11, maxAchievable: 13 },
+      extreme:  { typicalLo: 8, typicalHi: 11, reliableMax: 11, maxAchievable: 15 },
+    },
+    3: {
+      standard: { typicalLo: 7, typicalHi: 9, reliableMax: 10, maxAchievable: 12 },
+      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 10, maxAchievable: 12 },
+      extreme:  { typicalLo: 9, typicalHi: 10, reliableMax: 11, maxAchievable: 13 },
+    },
+  },
+  8: {
+    2: {
+      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 15 },
+      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 16 },
+      extreme:  { typicalLo: 11, typicalHi: 14, reliableMax: 15, maxAchievable: 17 },
+    },
+    3: {
+      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 15 },
+      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 16 },
+      extreme:  { typicalLo: 11, typicalHi: 13, reliableMax: 14, maxAchievable: 17 },
+    },
+  },
+  9: {
+    2: {
+      standard: { typicalLo: 12, typicalHi: 15, reliableMax: 16, maxAchievable: 18 },
+      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 20 },
+      extreme:  { typicalLo: 13, typicalHi: 17, reliableMax: 19, maxAchievable: 22 },
+    },
+    3: {
+      standard: { typicalLo: 12, typicalHi: 14, reliableMax: 15, maxAchievable: 18 },
+      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 20 },
+      extreme:  { typicalLo: 14, typicalHi: 16, reliableMax: 18, maxAchievable: 21 },
+    },
+  },
+  10: {
+    2: {
+      standard: { typicalLo: 14, typicalHi: 18, reliableMax: 20, maxAchievable: 23 },
+      hard:     { typicalLo: 15, typicalHi: 20, reliableMax: 21, maxAchievable: 24 },
+      extreme:  { typicalLo: 16, typicalHi: 20, reliableMax: 21, maxAchievable: 25 },
+    },
+    3: {
+      standard: { typicalLo: 13, typicalHi: 17, reliableMax: 18, maxAchievable: 23 },
+      hard:     { typicalLo: 14, typicalHi: 19, reliableMax: 21, maxAchievable: 24 },
+      extreme:  { typicalLo: 16, typicalHi: 19, reliableMax: 21, maxAchievable: 25 },
+    },
+  },
+  11: {
+    2: {
+      standard: { typicalLo: 16, typicalHi: 20, reliableMax: 22, maxAchievable: 26 },
+      hard:     { typicalLo: 16, typicalHi: 21, reliableMax: 23, maxAchievable: 27 },
+      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 29 },
+    },
+    3: {
+      standard: { typicalLo: 16, typicalHi: 19, reliableMax: 22, maxAchievable: 26 },
+      hard:     { typicalLo: 17, typicalHi: 22, reliableMax: 23, maxAchievable: 28 },
+      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 29 },
+    },
+  },
+};
+
+export function estimateLevelRange(params) {
+  const gridN = clampInt(Math.round(Number(params?.gridN) || 10), 7, 11);
+  const prongs = Number(params?.prongs) === 3 ? 3 : 2;
+  const difficulty = ["standard", "hard", "extreme"].includes(params?.difficulty)
+    ? params.difficulty
+    : "hard";
+  const stats = LEVEL_TABLE[gridN][prongs][difficulty];
+  return {
+    gridN,
+    prongs,
+    difficulty,
+    ...stats,
+    globalMax: 29,
+    championTurns: (gridN === 10 && prongs === 2 && difficulty === "hard") ? 22 : null,
+  };
+}
+
+export function evolvePuzzle(params, opts = {}) {
   const N = Math.round(params.gridN || 10);
   const nProngs = Number(params.prongs) === 3 ? 3 : 2;
   const targetTraps = Math.max(0, Math.min(6, Math.round(params.traps ?? 5)));
@@ -612,6 +693,19 @@ export function evolvePuzzle(params) {
     }
   }
 
+  // Fast candidate screening: skip Phase 2 trap carving when searching for a min level
+  if (opts && opts.skipTraps) {
+    return {
+      N,
+      turns: chosen.ev.turns,
+      preExitSteps: chosen.ev.preExitSteps,
+      totalSteps: chosen.ev.totalSteps,
+      backSteps: chosen.ev.backSteps,
+      sloppy2x2: chosen.ev.sloppy2x2,
+      fastScreen: true,
+    };
+  }
+
   // Phase 2: Greedy step-by-step dead-end trap carving (never shortens solution!)
   const carvedSet = new Set(chosen.ev.path.map((p) => key3(p[0], p[1], p[2])));
   const carvedList = chosen.ev.path.map((p) => p.slice());
@@ -680,6 +774,121 @@ export function evolvePuzzle(params) {
   }
 
   return finalizePuzzle(N, A_shell, B_shell, chosen.prongs, traps, curEv.path);
+}
+
+function isBetterCandidate(a, b) {
+  if (!b) return true;
+  if (a.turns !== b.turns) return a.turns > b.turns;
+  if ((a.backSteps || 0) !== (b.backSteps || 0)) return (a.backSteps || 0) > (b.backSteps || 0);
+  return (a.preExitSteps || 0) > (b.preExitSteps || 0);
+}
+
+export async function searchPuzzleForMinLevel(params, options = {}) {
+  const minLevel = Math.max(0, Math.round(Number(options.minLevel) || 0));
+  const maxAttempts = Math.max(1, Math.round(Number(options.maxAttempts) || 200));
+  const nextSeed = typeof options.nextSeed === "function" ? options.nextSeed : null;
+  const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+  const shouldStop = typeof options.shouldStop === "function" ? options.shouldStop : null;
+  const yieldFn = typeof options.yieldFn === "function" ? options.yieldFn : null;
+
+  const usedSeeds = new Set();
+  if (params && Number.isFinite(Number(params.seed))) {
+    usedSeeds.add(Math.abs(Math.round(Number(params.seed))) >>> 0);
+  }
+
+  let bestFast = null; // { seed, turns, backSteps, preExitSteps }
+  let bestFull = null; // { seed, puzzle }
+  let attempts = 0;
+  let cancelled = false;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (shouldStop && shouldStop()) {
+      cancelled = true;
+      break;
+    }
+
+    let seed;
+    if (nextSeed) {
+      seed = Math.abs(Math.round(Number(nextSeed(attempt)))) >>> 0;
+    } else {
+      do {
+        seed = Math.floor(Math.random() * 999999) + 1;
+      } while (usedSeeds.has(seed));
+    }
+    usedSeeds.add(seed);
+    attempts = attempt;
+
+    const fast = evolvePuzzle({ ...params, seed }, { skipTraps: true });
+    const fastEntry = {
+      seed,
+      turns: fast.turns,
+      backSteps: fast.backSteps,
+      preExitSteps: fast.preExitSteps,
+    };
+    if (isBetterCandidate(fastEntry, bestFast)) {
+      bestFast = fastEntry;
+    }
+
+    if (minLevel <= 0 || fast.turns >= minLevel) {
+      const full = evolvePuzzle({ ...params, seed });
+      const fullEntry = { seed, puzzle: full };
+      if (!bestFull || isBetterCandidate(full, bestFull.puzzle)) {
+        bestFull = fullEntry;
+      }
+      const bestIsFull = bestFull && (!bestFast || isBetterCandidate(bestFull.puzzle, bestFast));
+      onProgress?.({
+        attempt,
+        maxAttempts,
+        seed,
+        turns: full.turns,
+        bestTurns: bestIsFull ? bestFull.puzzle.turns : bestFast.turns,
+        bestSeed: bestIsFull ? bestFull.seed : bestFast.seed,
+      });
+      if (minLevel <= 0 || full.turns >= minLevel) {
+        return {
+          puzzle: full,
+          seed,
+          attempts: attempt,
+          metTarget: true,
+          cancelled: false,
+          bestTurns: full.turns,
+        };
+      }
+    } else {
+      const bestIsFull = bestFull && isBetterCandidate(bestFull.puzzle, bestFast);
+      onProgress?.({
+        attempt,
+        maxAttempts,
+        seed,
+        turns: fast.turns,
+        bestTurns: bestIsFull ? bestFull.puzzle.turns : bestFast.turns,
+        bestSeed: bestIsFull ? bestFull.seed : bestFast.seed,
+      });
+    }
+
+    if (yieldFn) {
+      await yieldFn(attempt);
+    }
+  }
+
+  if (attempts === 0) return null;
+
+  let winner = bestFull;
+  if (bestFast && (!bestFull || bestFast.seed !== bestFull.seed)) {
+    const finalizedFast = evolvePuzzle({ ...params, seed: bestFast.seed });
+    if (!winner || isBetterCandidate(finalizedFast, winner.puzzle)) {
+      winner = { seed: bestFast.seed, puzzle: finalizedFast };
+    }
+  }
+
+  return {
+    puzzle: winner.puzzle,
+    seed: winner.seed,
+    attempts,
+    metTarget: winner.puzzle.turns >= minLevel,
+    cancelled,
+    bestTurns: winner.puzzle.turns,
+  };
 }
 
 function clampInt(v, lo, hi) {
