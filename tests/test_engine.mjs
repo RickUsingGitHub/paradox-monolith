@@ -33,14 +33,14 @@ async function main() {
   console.log(`2. Champion Level-${champ.turns} Borromean Master OK (${champ.totalSteps} steps, ${champ.backSteps} rev, ${champ.deadEnds} traps)`);
 
   // --- Evolution across N=7..11, 2 & 3 prongs, determinism ---
-  for (const [N, prongs, traps, diff, seed] of [
-    [7, 2, 3, "standard", 107],
-    [8, 2, 3, "standard", 808],
-    [9, 2, 4, "hard", 909],
-    [10, 3, 4, "hard", 1010],
-    [11, 3, 5, "extreme", 1111],
+  for (const [N, prongs, traps, seed] of [
+    [7, 2, 3, 107],
+    [8, 2, 3, 808],
+    [9, 2, 4, 909],
+    [10, 3, 4, 1010],
+    [11, 3, 5, 1111],
   ]) {
-    const p = clampParams({ ...DEFAULT_PARAMS, gridN: N, prongs, traps, difficulty: diff, seed });
+    const p = clampParams({ ...DEFAULT_PARAMS, gridN: N, prongs, traps, seed });
     const t0 = performance.now();
     const pz = evolvePuzzle(p);
     const dt = performance.now() - t0;
@@ -157,27 +157,19 @@ async function main() {
   for (const prongs of [2, 3]) {
     let prevMax = 0;
     for (const gridN of [7, 8, 9, 10, 11]) {
-      let prevDiffRel = 0;
-      let prevDiffMax = 0;
-      for (const difficulty of ["standard", "hard", "extreme"]) {
-        const r = estimateLevelRange({ gridN, prongs, difficulty });
-        assert.ok(r.typicalLo >= 4, `typicalLo >= 4 (${gridN},${prongs},${difficulty})`);
-        assert.ok(r.typicalLo <= r.typicalHi, `typicalLo <= typicalHi (${gridN},${prongs},${difficulty})`);
-        assert.ok(r.typicalHi <= r.reliableMax, `typicalHi <= reliableMax (${gridN},${prongs},${difficulty})`);
-        assert.ok(r.reliableMax <= r.maxAchievable, `reliableMax <= maxAchievable (${gridN},${prongs},${difficulty})`);
-        assert.ok(r.maxAchievable <= 36, `maxAchievable <= 36 (${gridN},${prongs},${difficulty})`);
-        assert.ok(r.reliableMax >= prevDiffRel, `reliableMax monotonic in difficulty`);
-        assert.ok(r.maxAchievable >= prevDiffMax, `maxAchievable monotonic in difficulty`);
-        prevDiffRel = r.reliableMax;
-        prevDiffMax = r.maxAchievable;
-      }
-      assert.ok(prevDiffMax >= prevMax, `maxAchievable monotonic in N`);
-      prevMax = prevDiffMax;
+      const r = estimateLevelRange({ gridN, prongs });
+      assert.ok(r.typicalLo >= 4, `typicalLo >= 4 (${gridN},${prongs})`);
+      assert.ok(r.typicalLo <= r.typicalHi, `typicalLo <= typicalHi (${gridN},${prongs})`);
+      assert.ok(r.typicalHi <= r.reliableMax, `typicalHi <= reliableMax (${gridN},${prongs})`);
+      assert.ok(r.reliableMax <= r.maxAchievable, `reliableMax <= maxAchievable (${gridN},${prongs})`);
+      assert.ok(r.maxAchievable <= 36, `maxAchievable <= 36 (${gridN},${prongs})`);
+      assert.ok(r.maxAchievable >= prevMax, `maxAchievable monotonic in N`);
+      prevMax = r.maxAchievable;
     }
   }
-  assert.equal(estimateLevelRange({ gridN: 10, prongs: 2, difficulty: "hard" }).championTurns, 22);
-  assert.ok(estimateLevelRange({ gridN: 11, prongs: 3, difficulty: "hard" }).maxAchievable >= 34);
-  assert.ok(estimateLevelRange({ gridN: 11, prongs: 3, difficulty: "extreme" }).maxAchievable >= 34);
+  assert.equal(estimateLevelRange({ gridN: 10, prongs: 2 }).championTurns, 22);
+  assert.ok(estimateLevelRange({ gridN: 11, prongs: 2 }).maxAchievable >= 34);
+  assert.ok(estimateLevelRange({ gridN: 11, prongs: 3 }).maxAchievable >= 34);
 
   // minLevel URL hash round-trip
   const mlOn = clampParams({ ...DEFAULT_PARAMS, minLevel: 18 });
@@ -191,7 +183,7 @@ async function main() {
   assert.ok(!paramsToHash(mlOff).includes("ml="));
 
   // Targeted retry hits reachable target & preserves exact seed determinism
-  const targetParams = clampParams({ ...DEFAULT_PARAMS, gridN: 8, prongs: 2, traps: 3, difficulty: "standard", seed: 1 });
+  const targetParams = clampParams({ ...DEFAULT_PARAMS, gridN: 8, prongs: 2, traps: 3, seed: 1 });
   const hit = await searchPuzzleForMinLevel(targetParams, { minLevel: 12, maxAttempts: 80 });
   assert.equal(hit.metTarget, true, "expected to find N=8 LVL >= 12 within 80 tries");
   assert.ok(hit.puzzle.turns >= 12);
@@ -200,7 +192,7 @@ async function main() {
   assert.deepEqual(replayed.moves, hit.puzzle.moves, "winning seed must be bit-for-bit deterministic");
 
   // Capped fallback returns best puzzle seen
-  const capParams = clampParams({ ...DEFAULT_PARAMS, gridN: 7, prongs: 2, traps: 2, difficulty: "standard", seed: 7 });
+  const capParams = clampParams({ ...DEFAULT_PARAMS, gridN: 7, prongs: 2, traps: 2, seed: 7 });
   const capped = await searchPuzzleForMinLevel(capParams, { minLevel: 25, maxAttempts: 5 });
   assert.equal(capped.metTarget, false);
   assert.equal(capped.attempts, 5);

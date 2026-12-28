@@ -473,84 +473,40 @@ export function rebuildFromRawPuzzle(rawPuzzle) {
   return pz;
 }
 
-// Empirically calibrated level distribution across 2,150+ solver runs (N=7..11, prongs=2..3)
+// Empirically calibrated level distribution across solver runs (N=7..11, prongs=2..3)
 const LEVEL_TABLE = {
   7: {
-    2: {
-      standard: { typicalLo: 7, typicalHi: 10, reliableMax: 10, maxAchievable: 14 },
-      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 11, maxAchievable: 15 },
-      extreme:  { typicalLo: 8, typicalHi: 11, reliableMax: 11, maxAchievable: 17 },
-    },
-    3: {
-      standard: { typicalLo: 7, typicalHi: 9, reliableMax: 10, maxAchievable: 14 },
-      hard:     { typicalLo: 8, typicalHi: 10, reliableMax: 10, maxAchievable: 14 },
-      extreme:  { typicalLo: 9, typicalHi: 10, reliableMax: 11, maxAchievable: 15 },
-    },
+    2: { typicalLo: 8, typicalHi: 10, reliableMax: 11, maxAchievable: 15 },
+    3: { typicalLo: 8, typicalHi: 10, reliableMax: 10, maxAchievable: 14 },
   },
   8: {
-    2: {
-      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 18 },
-      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 19 },
-      extreme:  { typicalLo: 11, typicalHi: 14, reliableMax: 15, maxAchievable: 20 },
-    },
-    3: {
-      standard: { typicalLo: 9, typicalHi: 12, reliableMax: 13, maxAchievable: 18 },
-      hard:     { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 19 },
-      extreme:  { typicalLo: 11, typicalHi: 13, reliableMax: 14, maxAchievable: 20 },
-    },
+    2: { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 19 },
+    3: { typicalLo: 10, typicalHi: 13, reliableMax: 14, maxAchievable: 19 },
   },
   9: {
-    2: {
-      standard: { typicalLo: 12, typicalHi: 15, reliableMax: 16, maxAchievable: 22 },
-      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 24 },
-      extreme:  { typicalLo: 13, typicalHi: 17, reliableMax: 19, maxAchievable: 26 },
-    },
-    3: {
-      standard: { typicalLo: 12, typicalHi: 14, reliableMax: 15, maxAchievable: 22 },
-      hard:     { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 24 },
-      extreme:  { typicalLo: 14, typicalHi: 16, reliableMax: 18, maxAchievable: 25 },
-    },
+    2: { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 24 },
+    3: { typicalLo: 13, typicalHi: 16, reliableMax: 17, maxAchievable: 24 },
   },
   10: {
-    2: {
-      standard: { typicalLo: 14, typicalHi: 18, reliableMax: 20, maxAchievable: 27 },
-      hard:     { typicalLo: 15, typicalHi: 20, reliableMax: 21, maxAchievable: 29 },
-      extreme:  { typicalLo: 16, typicalHi: 20, reliableMax: 21, maxAchievable: 30 },
-    },
-    3: {
-      standard: { typicalLo: 13, typicalHi: 17, reliableMax: 18, maxAchievable: 27 },
-      hard:     { typicalLo: 14, typicalHi: 19, reliableMax: 21, maxAchievable: 29 },
-      extreme:  { typicalLo: 16, typicalHi: 19, reliableMax: 21, maxAchievable: 30 },
-    },
+    2: { typicalLo: 15, typicalHi: 20, reliableMax: 21, maxAchievable: 29 },
+    3: { typicalLo: 14, typicalHi: 19, reliableMax: 21, maxAchievable: 29 },
   },
   11: {
-    2: {
-      standard: { typicalLo: 16, typicalHi: 20, reliableMax: 22, maxAchievable: 32 },
-      hard:     { typicalLo: 16, typicalHi: 21, reliableMax: 23, maxAchievable: 34 },
-      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 36 },
-    },
-    3: {
-      standard: { typicalLo: 16, typicalHi: 19, reliableMax: 22, maxAchievable: 32 },
-      hard:     { typicalLo: 17, typicalHi: 22, reliableMax: 23, maxAchievable: 34 },
-      extreme:  { typicalLo: 17, typicalHi: 22, reliableMax: 24, maxAchievable: 36 },
-    },
+    2: { typicalLo: 16, typicalHi: 21, reliableMax: 23, maxAchievable: 36 },
+    3: { typicalLo: 17, typicalHi: 22, reliableMax: 23, maxAchievable: 36 },
   },
 };
 
 export function estimateLevelRange(params) {
   const gridN = clampInt(Math.round(Number(params?.gridN) || 10), 7, 11);
   const prongs = Number(params?.prongs) === 3 ? 3 : 2;
-  const difficulty = ["standard", "hard", "extreme"].includes(params?.difficulty)
-    ? params.difficulty
-    : "hard";
-  const stats = LEVEL_TABLE[gridN][prongs][difficulty];
+  const stats = LEVEL_TABLE[gridN][prongs];
   return {
     gridN,
     prongs,
-    difficulty,
     ...stats,
     globalMax: 36,
-    championTurns: (gridN === 10 && prongs === 2 && difficulty === "hard") ? 22 : null,
+    championTurns: (gridN === 10 && prongs === 2) ? 22 : null,
   };
 }
 
@@ -558,13 +514,12 @@ export function evolvePuzzle(params, opts = {}) {
   const N = Math.round(params.gridN || 10);
   const nProngs = Number(params.prongs) === 3 ? 3 : 2;
   const targetTraps = Math.max(0, Math.min(6, Math.round(params.traps ?? 5)));
-  const difficulty = params.difficulty || "hard";
   const seed = Math.abs(Math.round(params.seed ?? 2026)) >>> 0;
 
   const { A_shell, B_shell } = buildShells(N);
 
   // Instant curated Champion fast-path for default Master 10x10
-  if (N === 10 && nProngs === 2 && targetTraps === 5 && difficulty === "hard" && seed === 2026) {
+  if (N === 10 && nProngs === 2 && targetTraps === 5 && seed === 2026) {
     const champ = finalizePuzzle(10, A_shell, B_shell, CHAMPION_N10.prongs, CHAMPION_N10.traps, CHAMPION_N10.path);
     if (champ) {
       champ.isChampion = true;
@@ -573,7 +528,7 @@ export function evolvePuzzle(params, opts = {}) {
   }
 
   const rng = mulberry32(seed ^ (N * 2654435761) ^ (nProngs * 1597334677));
-  const diffBudget = difficulty === "extreme" ? 260 : difficulty === "hard" ? 160 : 90;
+  const diffBudget = 160;
   const maxCoordBase = Math.max(3, Math.min(N - 3, Math.round(N * 0.65)));
 
   // Build candidate orthogonal prong sets (length <= N-4 keeps stems super sturdy)
@@ -582,7 +537,7 @@ export function evolvePuzzle(params, opts = {}) {
     prongPool.push([[1, Math.min(4, N - 4), 1, 1], [Math.min(4, N - 4), 2, Math.min(4, N - 4), 0]]);
     prongPool.push([[1, Math.min(4, N - 3), 2, 1], [Math.min(4, N - 4), 2, Math.min(4, N - 3), 0]]);
   }
-  const poolSize = difficulty === "extreme" ? 90 : difficulty === "hard" ? 65 : 40;
+  const poolSize = 65;
   for (let t = 0; t < poolSize * 3 && prongPool.length < poolSize; t++) {
     const axes = [0, 1, 2];
     axes.sort(() => rng() - 0.5);
@@ -676,7 +631,7 @@ export function evolvePuzzle(params, opts = {}) {
   }
 
   // Check Borromean coupling bonus by doing a quick second polish pass on the winning prong set
-  const polishTries = difficulty === "extreme" ? 180 : difficulty === "hard" ? 110 : 50;
+  const polishTries = 110;
   for (let k = 0; k < polishTries; k++) {
     const mc = clampInt(maxCoordBase + randInt(rng, -1, 1), 3, N - 2);
     const P = makeWindingPath(rng, N, mc, randInt(rng, N * 4, N * 9));

@@ -2,7 +2,7 @@
  * Paradox Monolith Studio — Parameters, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.3.0";
 
 export const DEFAULT_PARAMS = {
   name: "paradox_monolith",
@@ -13,7 +13,6 @@ export const DEFAULT_PARAMS = {
   pedestalVoxels: 3.45,
   prongs: 2,
   traps: 5,
-  difficulty: "hard",
   seed: 2026,
   minLevel: 0,
   collarMode: "collar",   // "collar" | "off"
@@ -29,25 +28,29 @@ export const PRESETS = [
     id: "quick",
     label: "Quick 7×7",
     desc: "Fast test print · ~30 min",
-    params: { gridN: 7, cubeSize: 46.0, clearance: 0.40, bevel: 1.8, pedestalVoxels: 2.65, prongs: 2, traps: 3, difficulty: "standard", seed: 107 },
+    tip: "Smallest 7×7×7 grid (46 mm cube) with 2 prongs and 3 traps — ideal for checking your printer's sliding clearance in ~30 min.",
+    params: { gridN: 7, cubeSize: 46.0, clearance: 0.40, bevel: 1.8, pedestalVoxels: 2.65, prongs: 2, traps: 3, seed: 107 },
   },
   {
     id: "classic",
     label: "Classic 9×9",
     desc: "Balanced daily challenge",
-    params: { gridN: 9, cubeSize: 52.0, clearance: 0.40, bevel: 2.0, pedestalVoxels: 3.15, prongs: 2, traps: 4, difficulty: "hard", seed: 909 },
+    tip: "Mid-sized 9×9×9 grid (52 mm cube) with 2 prongs and 4 traps — brisk print time with a satisfying multi-turn labyrinth.",
+    params: { gridN: 9, cubeSize: 52.0, clearance: 0.40, bevel: 2.0, pedestalVoxels: 3.15, prongs: 2, traps: 4, seed: 909 },
   },
   {
     id: "master",
     label: "Master 10×10",
     desc: "Curated Level-22 Champion",
-    params: { gridN: 10, cubeSize: 55.0, clearance: 0.40, bevel: 2.2, pedestalVoxels: 3.45, prongs: 2, traps: 5, difficulty: "hard", seed: 2026 },
+    tip: "Hand-verified 10×10×10 Borromean masterpiece: Level 22, 6 mandatory inward collapses, 5 dead-end traps, and 0 sloppy 2×2 chambers.",
+    params: { gridN: 10, cubeSize: 55.0, clearance: 0.40, bevel: 2.2, pedestalVoxels: 3.45, prongs: 2, traps: 5, seed: 2026 },
   },
   {
     id: "grandmaster",
     label: "Grandmaster 11×11",
     desc: "Deep Borromean vault",
-    params: { gridN: 11, cubeSize: 60.0, clearance: 0.40, bevel: 2.4, pedestalVoxels: 3.75, prongs: 3, traps: 5, difficulty: "extreme", seed: 1111 },
+    tip: "Maximum 11×11×11 grid (60 mm cube) with 3 prongs and 5 traps — deepest search space capable of rare Level 30–36 puzzles.",
+    params: { gridN: 11, cubeSize: 60.0, clearance: 0.40, bevel: 2.4, pedestalVoxels: 3.75, prongs: 3, traps: 5, seed: 1111 },
   },
 ];
 
@@ -63,7 +66,6 @@ export function clampParams(raw) {
   p.pedestalVoxels = round2(clamp(Number(p.pedestalVoxels) || 3.45, minPed, maxPed));
   p.prongs = Number(p.prongs) === 3 ? 3 : 2;
   p.traps = Math.round(clamp(Number.isFinite(Number(p.traps)) ? Number(p.traps) : 5, 0, 6));
-  p.difficulty = ["standard", "hard", "extreme"].includes(p.difficulty) ? p.difficulty : "hard";
   p.seed = Math.abs(Math.round(Number(p.seed) || 0)) % 999999999;
   const ml = Math.round(Number(p.minLevel) || 0);
   p.minLevel = ml >= 4 ? clamp(ml, 4, 40) : 0;
@@ -77,7 +79,7 @@ export function clampParams(raw) {
 }
 
 export function puzzleKey(p) {
-  return `${p.gridN}|${p.prongs}|${p.traps}|${p.difficulty}|${p.seed}`;
+  return `${p.gridN}|${p.prongs}|${p.traps}|${p.seed}`;
 }
 
 export function paramsToHash(params) {
@@ -90,7 +92,6 @@ export function paramsToHash(params) {
   q.set("pd", String(p.pedestalVoxels));
   q.set("pr", String(p.prongs));
   q.set("tr", String(p.traps));
-  q.set("d", p.difficulty);
   q.set("seed", String(p.seed));
   if (p.minLevel >= 4) q.set("ml", String(p.minLevel));
   q.set("cm", p.collarMode);
@@ -114,7 +115,6 @@ export function paramsFromHash(hashStr) {
   if (q.has("pd")) out.pedestalVoxels = Number(q.get("pd"));
   if (q.has("pr")) out.prongs = Number(q.get("pr"));
   if (q.has("tr")) out.traps = Number(q.get("tr"));
-  if (q.has("d")) out.difficulty = q.get("d");
   if (q.has("seed")) out.seed = Number(q.get("seed"));
   if (q.has("ml")) out.minLevel = Number(q.get("ml"));
   if (q.has("cm")) out.collarMode = q.get("cm");

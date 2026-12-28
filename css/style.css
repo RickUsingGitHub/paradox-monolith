@@ -331,6 +331,8 @@ button:active {
   pointer-events: none;
 }
 .t-badge {
+  pointer-events: auto;
+  cursor: help;
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -862,6 +864,44 @@ input[type="range"]::-moz-range-thumb {
 .btn-exp:hover {
   border-color: var(--amber);
   color: var(--amber);
+}
+
+/* Self-Documenting Floating Hover Tooltip */
+.studio-tip {
+  position: fixed;
+  z-index: 80;
+  left: 0;
+  top: 0;
+  max-width: 272px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(15, 21, 32, 0.96);
+  border: 1px solid var(--line-bright);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+.studio-tip.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.studio-tip-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--amber-hover);
+  letter-spacing: 0.02em;
+  margin-bottom: 3px;
+}
+.studio-tip-body {
+  font-size: 11px;
+  line-height: 1.44;
+  color: #D7E1EE;
+}
+.sl-head, .audit-table tbody tr, .map-legend span, .max-lvl-note {
+  cursor: help;
 }
 
 /* Responsive narrow layout */

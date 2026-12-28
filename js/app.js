@@ -85,23 +85,16 @@ function updateMinLevelUI() {
     valEl.className = "min-lvl-val rare";
   }
 
-  const diffLabel = { standard: "Standard", hard: "Hard", extreme: "Extreme" }[range.difficulty];
-  let subLine;
-  if (state.params.minLevel > range.reliableMax) {
-    subLine = `Target ≥${state.params.minLevel} is rare (≤${range.reliableMax} hits fast; Stop anytime)`;
-  } else if (range.gridN < 11 && range.difficulty !== "extreme") {
-    subLine = `Fast retry ≤LVL ${range.reliableMax} · Raise Grid N or Extreme for up to ~LVL ${range.globalMax}`;
-  } else if (range.gridN < 11) {
-    subLine = `Fast retry ≤LVL ${range.reliableMax} · Raise Grid N to 11×11 for up to ~LVL ${range.globalMax}`;
-  } else if (range.difficulty !== "extreme") {
-    subLine = `Fast retry ≤LVL ${range.reliableMax} · Switch to Extreme for up to ~LVL ${range.globalMax}`;
-  } else {
-    subLine = `Fast retry ≤LVL ${range.reliableMax} · Highest solver ceiling (~LVL ${range.globalMax})`;
-  }
+  const subLine = range.gridN < 11
+    ? `Fast retry ≤LVL ${range.reliableMax} · Raise Grid N to 11×11 for up to ~LVL ${range.globalMax}`
+    : `Fast retry ≤LVL ${range.reliableMax} · Highest solver ceiling (~LVL ${range.globalMax})`;
+  const finalSub = state.params.minLevel > range.reliableMax
+    ? `Target ≥${state.params.minLevel} is rare (≤${range.reliableMax} hits fast; Stop anytime)`
+    : subLine;
 
   $("max-lvl-note").innerHTML =
-    `Max for ${range.gridN}×${range.gridN} · ${range.prongs}P · ${diffLabel}: <strong>~LVL ${range.maxAchievable}</strong> (typical ${range.typicalLo}–${range.typicalHi})` +
-    `<div class="max-lvl-sub">${subLine}</div>`;
+    `Max for ${range.gridN}×${range.gridN} · ${range.prongs}P: <strong>~LVL ${range.maxAchievable}</strong> (typical ${range.typicalLo}–${range.typicalHi})` +
+    `<div class="max-lvl-sub">${finalSub}</div>`;
 
   const evolveBtn = $("btn-evolve");
   evolveBtn.classList.toggle("searching", state.searching);
@@ -151,9 +144,6 @@ function syncControlsFromParams() {
 
   document.querySelectorAll("#prong-pills button").forEach((b) => {
     b.classList.toggle("active", Number(b.dataset.prongs) === p.prongs);
-  });
-  document.querySelectorAll("#diff-pills button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.diff === p.difficulty);
   });
   document.querySelectorAll("#collar-mode-pills button").forEach((b) => {
     b.classList.toggle("active", b.dataset.collar === p.collarMode);
@@ -227,13 +217,13 @@ function updateUIReadouts(buildMs = 0) {
     ? `${x.tipAngleDeg.toFixed(1)}° <span style="opacity:.6;font-size:10px">(was ${x.bareTipAngleDeg.toFixed(1)}°)</span>`
     : `${x.tipAngleDeg.toFixed(1)}°`;
   $("audit-tbody").innerHTML = `
-    <tr><td>Max Overhang</td><td class="${a.pieceA.facesOver45 === 0 ? "good" : "bad"}">${a.pieceA.maxOverhangDeg.toFixed(2)}°</td><td class="${a.pieceB.facesOver45 === 0 ? "good" : "bad"}">${a.pieceB.maxOverhangDeg.toFixed(2)}°</td></tr>
-    <tr><td>Floating Islands</td><td class="${a.pieceA.floatingIslands === 0 ? "good" : "bad"}">${a.pieceA.floatingIslands}</td><td class="${a.pieceB.floatingIslands === 0 ? "good" : "bad"}">${a.pieceB.floatingIslands}</td></tr>
-    <tr><td>Connected Solids</td><td class="${a.pieceA.comps === 1 ? "good" : "bad"}">${a.pieceA.comps}</td><td class="${a.pieceB.comps === 1 ? "good" : "bad"}">${a.pieceB.comps}</td></tr>
-    <tr><td>Static Tip Angle</td><td class="${a.pieceA.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceA)}</td><td class="${a.pieceB.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceB)}</td></tr>
-    <tr><td>COM Base Margin</td><td>+${a.pieceA.comMarginMm.toFixed(1)} mm</td><td>+${a.pieceB.comMarginMm.toFixed(1)} mm</td></tr>
-    <tr><td>Volume / Mass</td><td>${a.pieceA.volCm3.toFixed(1)} cm³</td><td>${a.pieceB.volCm3.toFixed(1)} cm³</td></tr>
-    <tr><td>Est. Height</td><td>${a.pieceA.bbox[2].toFixed(1)} mm</td><td>${a.pieceB.bbox[2].toFixed(1)} mm</td></tr>
+    <tr data-tip-title="Max Overhang" data-tip="Steepest downward face angle from vertical (excluding flat z = 0 bed faces). Dual-DAG geometry stays ≤ 35.3° for zero supports."><td >Max Overhang</td><td class="${a.pieceA.facesOver45 === 0 ? "good" : "bad"}">${a.pieceA.maxOverhangDeg.toFixed(2)}°</td><td class="${a.pieceB.facesOver45 === 0 ? "good" : "bad"}">${a.pieceB.maxOverhangDeg.toFixed(2)}°</td></tr>
+    <tr data-tip-title="Floating Islands" data-tip="Number of disconnected mid-air slice islands found at 0.5 mm layer increments. Must be 0 to print without supports."><td>Floating Islands</td><td class="${a.pieceA.floatingIslands === 0 ? "good" : "bad"}">${a.pieceA.floatingIslands}</td><td class="${a.pieceB.floatingIslands === 0 ? "good" : "bad"}">${a.pieceB.floatingIslands}</td></tr>
+    <tr data-tip-title="Connected Solids" data-tip="Separate watertight 3D bodies in each STL. Must be 1 for each half."><td>Connected Solids</td><td class="${a.pieceA.comps === 1 ? "good" : "bad"}">${a.pieceA.comps}</td><td class="${a.pieceB.comps === 1 ? "good" : "bad"}">${a.pieceB.comps}</td></tr>
+    <tr data-tip-title="Static Tipping Angle" data-tip="Sideways tilt angle required before the center of mass moves past the z = 0 base edge. Higher = much less likely to topple while printing."><td>Static Tip Angle</td><td class="${a.pieceA.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceA)}</td><td class="${a.pieceB.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceB)}</td></tr>
+    <tr data-tip-title="COM Base Margin" data-tip="Minimum horizontal distance from the projected center of mass to the closest edge of the z = 0 footprint."><td>COM Base Margin</td><td>+${a.pieceA.comMarginMm.toFixed(1)} mm</td><td>+${a.pieceB.comMarginMm.toFixed(1)} mm</td></tr>
+    <tr data-tip-title="Solid Volume" data-tip="Exact Manifold-3D mesh volume in cm³ (mass estimate below assumes ~35% effective solid fill in PLA)."><td>Volume / Mass</td><td>${a.pieceA.volCm3.toFixed(1)} cm³</td><td>${a.pieceB.volCm3.toFixed(1)} cm³</td></tr>
+    <tr data-tip-title="Print Height (Z)" data-tip="Total upright height of each half on the build plate. The Circular Grip Collar adds +0.00 mm."><td>Est. Height</td><td>${a.pieceA.bbox[2].toFixed(1)} mm</td><td>${a.pieceB.bbox[2].toFixed(1)} mm</td></tr>
   `;
   $("audit-summary").innerHTML =
     `Overlap check: <strong style="color:${a.maxOverlapMm3 === 0 ? "var(--emerald)" : "var(--warn)"}">${a.maxOverlapMm3.toFixed(4)} mm³</strong> · ` +
@@ -389,6 +379,8 @@ function wireUI() {
     btn.type = "button";
     btn.className = "preset-chip";
     btn.dataset.preset = pr.id;
+    btn.dataset.tipTitle = pr.label;
+    btn.dataset.tip = pr.tip;
     btn.innerHTML = `<div class="preset-title">${pr.label}</div><div class="preset-desc">${pr.desc}</div>`;
     btn.addEventListener("click", () => {
       cancelSearch({ quiet: true });
@@ -550,15 +542,6 @@ function wireUI() {
       rebuild({ forceEvolve: true });
     });
   });
-  document.querySelectorAll("#diff-pills button").forEach((b) => {
-    b.addEventListener("click", () => {
-      cancelSearch({ quiet: true });
-      state.lastSearchInfo = "";
-      state.params.difficulty = b.dataset.diff;
-      updateMinLevelUI();
-      rebuild({ forceEvolve: true });
-    });
-  });
   document.querySelectorAll("#collar-mode-pills button").forEach((b) => {
     b.addEventListener("click", () => {
       state.params.collarMode = b.dataset.collar;
@@ -682,6 +665,104 @@ function wireUI() {
     if (e.code === "Space") { e.preventDefault(); togglePlayback(); }
     else if (e.key === "f" || e.key === "F") state.viewer.fitView(true);
   });
+
+  initTooltips();
+}
+
+function initTooltips() {
+  const tipEl = $("studio-tip");
+  if (!tipEl) return;
+  let timer = 0;
+  let activeTarget = null;
+
+  const hide = () => {
+    clearTimeout(timer);
+    activeTarget = null;
+    tipEl.classList.remove("show");
+    tipEl.setAttribute("aria-hidden", "true");
+  };
+
+  const positionAndShow = (el) => {
+    const body = el.getAttribute("data-tip");
+    if (!body) return;
+    const title = el.getAttribute("data-tip-title") || "";
+    tipEl.innerHTML =
+      (title ? `<div class="studio-tip-title">${title}</div>` : "") +
+      `<div class="studio-tip-body">${body}</div>`;
+
+    const r = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 10;
+    const gap = 9;
+
+    // Measure off-opacity before showing
+    tipEl.style.left = "0px";
+    tipEl.style.top = "0px";
+    const tr = tipEl.getBoundingClientRect();
+    const tw = tr.width || 250;
+    const th = tr.height || 64;
+
+    const inDrawer = !!el.closest("#drawer");
+    let left, top;
+
+    if (inDrawer && r.left > tw + gap + pad) {
+      // Float neatly to the left of the inspector drawer so sliders remain unobstructed
+      left = r.left - tw - gap;
+      top = r.top + (r.height - th) * 0.5;
+    } else {
+      left = r.left + (r.width - tw) * 0.5;
+      top = r.top - th - gap;
+      if (top < pad) top = r.bottom + gap;
+    }
+
+    left = Math.max(pad, Math.min(vw - tw - pad, left));
+    top = Math.max(pad, Math.min(vh - th - pad, top));
+
+    tipEl.style.left = `${Math.round(left)}px`;
+    tipEl.style.top = `${Math.round(top)}px`;
+    tipEl.setAttribute("aria-hidden", "false");
+    tipEl.classList.add("show");
+  };
+
+  const scheduleShow = (el, delay = 130) => {
+    if (el === activeTarget) return;
+    clearTimeout(timer);
+    activeTarget = el;
+    if (delay <= 0) {
+      positionAndShow(el);
+    } else {
+      timer = setTimeout(() => {
+        if (activeTarget === el) positionAndShow(el);
+      }, delay);
+    }
+  };
+
+  document.addEventListener("pointerover", (e) => {
+    const el = e.target.closest?.("[data-tip]");
+    if (!el) { hide(); return; }
+    scheduleShow(el, 130);
+  });
+
+  document.addEventListener("pointerout", (e) => {
+    if (!activeTarget) return;
+    const rel = e.relatedTarget?.closest?.("[data-tip]");
+    if (rel === activeTarget) return;
+    hide();
+  });
+
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest?.("[data-tip]");
+    if (el && e.target.matches?.("button, input, [tabindex]")) {
+      scheduleShow(el, 0);
+    }
+  });
+
+  document.addEventListener("focusout", hide);
+  document.addEventListener("pointerdown", hide, true);
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  window.addEventListener("resize", hide);
+  document.querySelector(".drawer-body")?.addEventListener("scroll", hide, { passive: true });
 }
 
 async function boot() {

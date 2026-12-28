@@ -19,7 +19,8 @@ Most 2-piece puzzles are flat plates, dovetails, or cylindrical maze bottles. **
 ## Features
 
 - **4 Instant Presets + Custom Evolver:** `Quick 7×7`, `Classic 9×9`, `Master 10×10` (curated Level-22 Champion), and `Grandmaster 11×11`, plus deterministic seed evolution for `7–11` grids, `2–3` prongs, `0–6` dead-end traps, and adjustable cube size, clearance, bevel, and pedestal size.
-- **Min LVL Targeted Retry & Live Max LVL Readout:** Set an optional **Evolve Min LVL** target so **Evolve New** asynchronously retries seeds (with live progress and a **Stop** button) until a puzzle hits your threshold, alongside an empirically calibrated **Max LVL** ceiling statement for your active grid, prong count, and difficulty.
+- **Min LVL Targeted Retry & Live Max LVL Readout:** Set an optional **Evolve Min LVL** target so **Evolve New** asynchronously retries seeds (with live progress and a **Stop** button) until a puzzle hits your threshold, alongside an empirically calibrated **Max LVL** ceiling statement for your active grid and prong count.
+- **Self-Documenting Hover Tooltips:** Hover over any button, slider, preset, telemetry badge, audit row, or C-Space legend item for an instant explanation — no manual required.
 - **Live 3D WebGL Studio:** Switch between `Sealed`, `Exploded`, `Print Plate`, `Piece A`, and `Piece B`, with `X-Ray` and crisp dihedral `Edges` shading (smooth revolved collars, razor-sharp cube bevels).
 - **3D Solve Animation & Interactive C-Space Map:** Scrub or play the exact tilted 3-axis disassembly path live in 3D, synced to a drag-to-orbit 3D Minkowski configuration-space diagram (`A ⊖ B`).
 - **Automated Real-Time Audits:** Every change runs real Manifold-3D WASM slicer checks (`max overhang`, `floating islands`, `connected solids`), static **tipping-angle physics** (bare vs. grip collar), and continuous half-step **collision verification** (`0.0000 mm³`, including the collars).
