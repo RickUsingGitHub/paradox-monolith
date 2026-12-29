@@ -168,12 +168,12 @@ function updateUIReadouts(buildMs = 0) {
   const a = g.audit;
 
   $("build-meta").textContent =
-    `${pz.isChampion ? "Curated Champion" : "Evolved Seed " + state.params.seed} · Level ${pz.turns}${state.lastSearchInfo} · ${buildMs.toFixed(0)} ms`;
+    `${pz.isChampion ? "Hand-picked Master" : "Seed " + state.params.seed} · Level ${pz.turns}${state.lastSearchInfo} · ${buildMs.toFixed(0)} ms`;
 
   // Telemetry strip
   $("tel-level").textContent = `LVL ${pz.turns} · ${pz.backSteps} REV · ${pz.deadEnds} TRAPS`;
   const borrEl = $("tel-borr");
-  borrEl.textContent = pz.isBorromean ? "BORROMEAN ✓" : `COUPLED (${pz.borromeanSubTurns.join("/")})`;
+  borrEl.textContent = pz.isBorromean ? "TRUE LOCK ✓" : `LOCKED (${pz.borromeanSubTurns.join("/")})`;
   borrEl.className = "t-badge " + (pz.isBorromean ? "pass" : "neutral");
 
   const ohEl = $("tel-overhang");
@@ -198,17 +198,17 @@ function updateUIReadouts(buildMs = 0) {
 
   // Pedestal & Grip Collar readouts
   $("pedestal-note").textContent =
-    `Flat equilateral triangle pedestal: ~${a.pedSideMm.toFixed(1)} mm side resting on z = 0`;
+    `Flat corner base: ~${a.pedSideMm.toFixed(0)} mm wide`;
   const ci = g.collarInfo;
   if (ci) {
-    $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}% · R ${ci.rBase.toFixed(1)} mm`;
-    $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}% · z=${ci.zTop.toFixed(1)} mm`;
+    $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}%`;
+    $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}%`;
     $("collar-note").textContent =
-      `Ø ${(ci.rBase * 2).toFixed(1)} mm rim · R${ci.rTop.toFixed(1)} top bullnose · +${a.heightDeltaMm.toFixed(2)} mm height`;
+      `${(ci.rBase * 2).toFixed(0)} mm grip · R${ci.rTop.toFixed(1)} rounded · same height`;
   } else {
     $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}%`;
     $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}%`;
-    $("collar-note").textContent = "Pure cube silhouette — add a small slicer brim if needed";
+    $("collar-note").textContent = "Pure cube — add a small brim when printing if needed";
   }
 
   // Grip & Print audit table
@@ -217,13 +217,13 @@ function updateUIReadouts(buildMs = 0) {
     ? `${x.tipAngleDeg.toFixed(1)}° <span style="opacity:.6;font-size:10px">(was ${x.bareTipAngleDeg.toFixed(1)}°)</span>`
     : `${x.tipAngleDeg.toFixed(1)}°`;
   $("audit-tbody").innerHTML = `
-    <tr data-tip-title="Max Overhang" data-tip="Steepest downward face angle from vertical (excluding flat z = 0 bed faces). Dual-DAG geometry stays ≤ 35.3° for zero supports."><td >Max Overhang</td><td class="${a.pieceA.facesOver45 === 0 ? "good" : "bad"}">${a.pieceA.maxOverhangDeg.toFixed(2)}°</td><td class="${a.pieceB.facesOver45 === 0 ? "good" : "bad"}">${a.pieceB.maxOverhangDeg.toFixed(2)}°</td></tr>
-    <tr data-tip-title="Floating Islands" data-tip="Number of disconnected mid-air slice islands found at 0.5 mm layer increments. Must be 0 to print without supports."><td>Floating Islands</td><td class="${a.pieceA.floatingIslands === 0 ? "good" : "bad"}">${a.pieceA.floatingIslands}</td><td class="${a.pieceB.floatingIslands === 0 ? "good" : "bad"}">${a.pieceB.floatingIslands}</td></tr>
-    <tr data-tip-title="Connected Solids" data-tip="Separate watertight 3D bodies in each STL. Must be 1 for each half."><td>Connected Solids</td><td class="${a.pieceA.comps === 1 ? "good" : "bad"}">${a.pieceA.comps}</td><td class="${a.pieceB.comps === 1 ? "good" : "bad"}">${a.pieceB.comps}</td></tr>
-    <tr data-tip-title="Static Tipping Angle" data-tip="Sideways tilt angle required before the center of mass moves past the z = 0 base edge. Higher = much less likely to topple while printing."><td>Static Tip Angle</td><td class="${a.pieceA.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceA)}</td><td class="${a.pieceB.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceB)}</td></tr>
-    <tr data-tip-title="COM Base Margin" data-tip="Minimum horizontal distance from the projected center of mass to the closest edge of the z = 0 footprint."><td>COM Base Margin</td><td>+${a.pieceA.comMarginMm.toFixed(1)} mm</td><td>+${a.pieceB.comMarginMm.toFixed(1)} mm</td></tr>
-    <tr data-tip-title="Solid Volume" data-tip="Exact Manifold-3D mesh volume in cm³ (mass estimate below assumes ~35% effective solid fill in PLA)."><td>Volume / Mass</td><td>${a.pieceA.volCm3.toFixed(1)} cm³</td><td>${a.pieceB.volCm3.toFixed(1)} cm³</td></tr>
-    <tr data-tip-title="Print Height (Z)" data-tip="Total upright height of each half on the build plate. The Circular Grip Collar adds +0.00 mm."><td>Est. Height</td><td>${a.pieceA.bbox[2].toFixed(1)} mm</td><td>${a.pieceB.bbox[2].toFixed(1)} mm</td></tr>
+    <tr data-tip-title="Max Overhang" data-tip="Under 45° prints cleanly with supports off."><td>Max Overhang</td><td class="${a.pieceA.facesOver45 === 0 ? "good" : "bad"}">${a.pieceA.maxOverhangDeg.toFixed(1)}°</td><td class="${a.pieceB.facesOver45 === 0 ? "good" : "bad"}">${a.pieceB.maxOverhangDeg.toFixed(1)}°</td></tr>
+    <tr data-tip-title="Floating Islands" data-tip="Should be 0 so nothing prints in mid-air."><td>Floating Islands</td><td class="${a.pieceA.floatingIslands === 0 ? "good" : "bad"}">${a.pieceA.floatingIslands}</td><td class="${a.pieceB.floatingIslands === 0 ? "good" : "bad"}">${a.pieceB.floatingIslands}</td></tr>
+    <tr data-tip-title="Solid Pieces" data-tip="Should be 1 single piece per half."><td>Solid Pieces</td><td class="${a.pieceA.comps === 1 ? "good" : "bad"}">${a.pieceA.comps}</td><td class="${a.pieceB.comps === 1 ? "good" : "bad"}">${a.pieceB.comps}</td></tr>
+    <tr data-tip-title="Tip-Over Angle" data-tip="How far it can tilt before falling over. Higher is steadier."><td>Tip-Over Angle</td><td class="${a.pieceA.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceA)}</td><td class="${a.pieceB.tipAngleDeg >= 25 ? "good" : "bad"}">${fmtTip(a.pieceB)}</td></tr>
+    <tr data-tip-title="Base Margin" data-tip="Extra balance margin inside the flat base footprint."><td>Base Margin</td><td>+${a.pieceA.comMarginMm.toFixed(1)} mm</td><td>+${a.pieceB.comMarginMm.toFixed(1)} mm</td></tr>
+    <tr data-tip-title="Volume" data-tip="Solid material volume of each printed half."><td>Volume</td><td>${a.pieceA.volCm3.toFixed(1)} cm³</td><td>${a.pieceB.volCm3.toFixed(1)} cm³</td></tr>
+    <tr data-tip-title="Height" data-tip="Total height on the print bed."><td>Height</td><td>${a.pieceA.bbox[2].toFixed(1)} mm</td><td>${a.pieceB.bbox[2].toFixed(1)} mm</td></tr>
   `;
   $("audit-summary").innerHTML =
     `Overlap check: <strong style="color:${a.maxOverlapMm3 === 0 ? "var(--emerald)" : "var(--warn)"}">${a.maxOverlapMm3.toFixed(4)} mm³</strong> · ` +
@@ -412,6 +412,39 @@ function wireUI() {
     state.viewer.setEdges(on);
   });
   $("btn-fit").addEventListener("click", () => state.viewer.fitView(true));
+
+  // Help & Nerd Info modal
+  const openHelp = (tab = "quick") => {
+    renderNerdLiveStats();
+    document.querySelectorAll(".modal-tabs button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.htab === tab);
+    });
+    document.querySelectorAll(".modal-pane").forEach((p) => {
+      p.classList.toggle("active", p.id === `hpane-${tab}`);
+    });
+    $("help-modal").hidden = false;
+    $("btn-help").classList.add("active");
+  };
+  const closeHelp = () => {
+    $("help-modal").hidden = true;
+    $("btn-help").classList.remove("active");
+  };
+  $("btn-help").addEventListener("click", () => {
+    if ($("help-modal").hidden) openHelp("quick");
+    else closeHelp();
+  });
+  $("btn-help-close").addEventListener("click", closeHelp);
+  $("help-modal").addEventListener("click", (e) => {
+    if (e.target === $("help-modal")) closeHelp();
+  });
+  document.querySelectorAll(".modal-tabs button").forEach((b) => {
+    b.addEventListener("click", () => {
+      const t = b.dataset.htab;
+      document.querySelectorAll(".modal-tabs button").forEach((x) => x.classList.toggle("active", x === b));
+      document.querySelectorAll(".modal-pane").forEach((p) => p.classList.toggle("active", p.id === `hpane-${t}`));
+      if (t === "nerd") renderNerdLiveStats();
+    });
+  });
 
   // Drawer tabs
   document.querySelectorAll(".tab").forEach((t) => {
@@ -664,9 +697,43 @@ function wireUI() {
     if (e.target.tagName === "INPUT") return;
     if (e.code === "Space") { e.preventDefault(); togglePlayback(); }
     else if (e.key === "f" || e.key === "F") state.viewer.fitView(true);
+    else if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
+      e.preventDefault();
+      $("btn-help").click();
+    } else if (e.key === "Escape" && !$("help-modal").hidden) {
+      $("help-modal").hidden = true;
+      $("btn-help").classList.remove("active");
+    }
   });
 
   initTooltips();
+}
+
+function renderNerdLiveStats() {
+  const el = $("nerd-live-stats");
+  if (!el || !state.puzzle || !state.geom) return;
+  const pz = state.puzzle;
+  const g = state.geom;
+  const a = g.audit;
+  const ci = g.collarInfo;
+  const tris = (g.printA.indices.length + g.printB.indices.length) / 3;
+  const rows = [
+    ["Voxel Pitch (V)", `${g.V.toFixed(2)} mm`],
+    ["Clearance / Side", `${(state.params.clearance * 0.5).toFixed(2)} mm`],
+    ["Borromean", pz.isBorromean ? "YES (all drop → 0)" : `NO (${pz.borromeanSubTurns.join("/")})`],
+    ["Start Degree / Slop", `${pz.startDeg} / ${pz.sloppy2x2} × (2×2)`],
+    ["Pre-Exit States", String(pz.preExitStates)],
+    ["Total Mesh Tris", tris.toLocaleString()],
+    ["Max Overhang A / B", `${a.pieceA.maxOverhangDeg.toFixed(2)}° / ${a.pieceB.maxOverhangDeg.toFixed(2)}°`],
+    ["Half-Step Overlap", `${a.maxOverlapMm3.toFixed(4)} mm³`],
+    ["Bare Tip A / B", `${a.pieceA.bareTipAngleDeg.toFixed(1)}° / ${a.pieceB.bareTipAngleDeg.toFixed(1)}°`],
+    ["Final Tip A / B", `${a.pieceA.tipAngleDeg.toFixed(1)}° / ${a.pieceB.tipAngleDeg.toFixed(1)}°`],
+    ["Collar Radii", ci ? `r0=${ci.r0.toFixed(1)} · rB=${ci.rBase.toFixed(1)} · rW=${ci.rWaist.toFixed(1)}` : "Off"],
+    ["Collar Arcs / zTop", ci ? `rBot=${ci.rBot.toFixed(1)} · rTop=${ci.rTop.toFixed(1)} · z=${ci.zTop.toFixed(1)}` : `+${a.heightDeltaMm.toFixed(2)} mm`],
+  ];
+  el.innerHTML = rows
+    .map(([k, v]) => `<div class="nerd-stat"><span>${k}</span><strong>${v}</strong></div>`)
+    .join("");
 }
 
 function initTooltips() {
@@ -775,14 +842,14 @@ async function boot() {
     state.map = new CSpaceMap($("cspace-canvas"));
     wireUI();
 
-    $("loader-status").textContent = "Loading Manifold-3D WebAssembly…";
+    $("loader-status").textContent = "Starting 3D engine…";
     const wasm = await Module({
       locateFile: (file) => `./vendor/${file}`,
     });
     wasm.setup();
     state.wasm = wasm;
 
-    $("loader-status").textContent = "Synthesizing Dual-DAG 35.26° Labyrinth…";
+    $("loader-status").textContent = "Building puzzle…";
     await new Promise((r) => setTimeout(r, 20));
     rebuild({ refit: true });
     setLoader(false);

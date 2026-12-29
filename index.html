@@ -20,56 +20,59 @@
     <main id="stage">
       <div id="viewport"></div>
 
-      <!-- Subtle loading veil while WASM boots -->
+      <!-- Subtle loading veil while engine boots -->
       <div id="loader">
         <div class="loader-card">
           <div class="loader-cube"></div>
-          <div class="loader-title">Initializing Paradox Monolith Engine</div>
-          <div class="loader-sub" id="loader-status">Loading Manifold-3D WebAssembly…</div>
+          <div class="loader-title">Loading Paradox Monolith</div>
+          <div class="loader-sub" id="loader-status">Starting 3D engine…</div>
         </div>
       </div>
 
       <!-- Unified Top Stage Bar (zero overlap at any width) -->
       <div class="stage-top">
         <header class="brand-badge"
-          data-tip-title="Paradox Monolith Studio v1.3"
-          data-tip="100% client-side 3D puzzle generator using Manifold-3D WebAssembly &amp; Three.js. Both halves satisfy the Dual-DAG 35.26° overhang theorem — zero supports required.">
+          data-tip-title="Paradox Monolith"
+          data-tip="Design your own 2-piece sliding puzzle cube right in the browser — ready to 3D print with no supports.">
           <img src="./assets/favicon.svg" alt="" width="24" height="24" />
           <div class="brand-text">
             <div class="brand-name">PARADOX MONOLITH</div>
-            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.3.1</div>
+            <div class="brand-sub">3D Puzzle Studio · v1.4</div>
           </div>
         </header>
 
         <nav class="hud-bar top-hud" aria-label="Viewport controls">
           <div class="seg-group" id="view-pills">
             <button type="button" class="pill active" data-view="sealed"
-              data-tip-title="Sealed View"
-              data-tip="Shows both halves locked together as the finished cube. Use the bottom scrubber or Play to animate the disassembly path.">Sealed</button>
+              data-tip-title="Sealed"
+              data-tip="Both halves closed together as the finished cube.">Sealed</button>
             <button type="button" class="pill" data-view="exploded"
-              data-tip-title="Exploded View"
-              data-tip="Slides Piece B (copper) out along the exit axis so you can inspect the internal prongs and hidden cavity channels.">Exploded</button>
+              data-tip-title="Exploded"
+              data-tip="Pulls the puzzle apart so you can peek inside.">Exploded</button>
             <button type="button" class="pill" data-view="plate"
-              data-tip-title="Print Plate View"
-              data-tip="Places both halves side-by-side upright on z = 0 in the exact orientation exported by STL and 3MF.">Print Plate</button>
+              data-tip-title="Print Plate"
+              data-tip="Shows both halves upright on the build plate, exactly how they print.">Print Plate</button>
             <button type="button" class="pill" data-view="piece_a"
-              data-tip-title="Piece A (Slate)"
-              data-tip="Inspect the outer labyrinth shell alone in print orientation. Strictly [+1,+1,+1] OR-supported for zero supports.">Piece A</button>
+              data-tip-title="Piece A"
+              data-tip="View the dark outer half on its own.">Piece A</button>
             <button type="button" class="pill" data-view="piece_b"
-              data-tip-title="Piece B (Copper)"
-              data-tip="Inspect the internal prong core alone in print orientation. Strictly [-1,-1,-1] OR-supported for zero supports.">Piece B</button>
+              data-tip-title="Piece B"
+              data-tip="View the copper inner half on its own.">Piece B</button>
           </div>
           <div class="hud-sep"></div>
           <div class="toggle-group">
             <button type="button" class="chip" id="btn-xray"
-              data-tip-title="X-Ray Shell"
-              data-tip="Makes Piece A (slate) semi-transparent so you can watch Piece B's copper prongs wind through the hidden 3D maze.">X-Ray</button>
+              data-tip-title="X-Ray"
+              data-tip="Makes the outer half see-through so you can watch the prongs move inside.">X-Ray</button>
             <button type="button" class="chip active" id="btn-edges"
-              data-tip-title="Dihedral Edges"
-              data-tip="Draws crisp silhouette and crease lines (>24°) so cube bevels and labyrinth steps read sharply against smooth grip collars.">Edges</button>
+              data-tip-title="Edges"
+              data-tip="Toggles crisp dark outline edges on the 3D model.">Edges</button>
             <button type="button" class="chip" id="btn-fit"
-              data-tip-title="Reset Camera (F)"
-              data-tip="Re-centers and fits the active model to the viewport. Shortcut: press F anytime.">Fit</button>
+              data-tip-title="Fit Camera (F)"
+              data-tip="Re-centers the puzzle in view. Shortcut: F.">Fit</button>
+            <button type="button" class="chip help-btn" id="btn-help" aria-label="Help and Nerd Info"
+              data-tip-title="Help &amp; Nerd Info (?)"
+              data-tip="Quick guide, print tips, and the math behind how this works.">?</button>
           </div>
         </nav>
       </div>
@@ -78,47 +81,47 @@
       <div class="stage-bottom">
         <div class="telemetry" id="telemetry">
           <span class="t-badge neutral" id="tel-level"
-            data-tip-title="Puzzle Difficulty Metrics"
-            data-tip="LVL = minimum straight-line axis slides (turns) to escape. REV = mandatory inward (-X/-Y/-Z) collapses. TRAPS = blind dead-end branches carved without shortening the solve.">LVL —</span>
+            data-tip-title="Move Summary"
+            data-tip="LVL = straight slides to solve. REV = pushes back inward. TRAPS = dead-end branches.">LVL —</span>
           <span class="t-badge pass" id="tel-borr"
-            data-tip-title="Borromean Coupling"
-            data-tip="BORROMEAN ✓ means removing any single internal prong frees the puzzle in 0 moves — the labyrinth only exists when all prongs work together. COUPLED lists remaining turns per dropped prong.">BORROMEAN</span>
+            data-tip-title="Prong Lock"
+            data-tip="TRUE LOCK means removing any single prong unlocks the puzzle immediately.">TRUE LOCK</span>
           <span class="t-badge pass" id="tel-overhang"
-            data-tip-title="Maximum Print Overhang"
-            data-tip="Worst downward-facing angle from vertical across both halves (excluding flat z = 0 bed faces). Dual-DAG geometry stays ≤ 35.3° — comfortably printable with supports OFF.">≤ 35.3°</span>
+            data-tip-title="Max Overhang"
+            data-tip="Under 45° prints cleanly with supports turned off.">≤ 35.3°</span>
           <span class="t-badge pass" id="tel-islands"
-            data-tip-title="Floating Island Check"
-            data-tip="Real 0.5 mm slice-by-slice overlap audit in Manifold-3D WASM. 0 ISLANDS guarantees every layer connects solidly to the layer below.">0 ISLANDS</span>
+            data-tip-title="Print Safety"
+            data-tip="0 means nothing floats in mid-air while printing.">0 ISLANDS</span>
           <span class="t-badge pass" id="tel-tip"
-            data-tip-title="Minimum Static Tipping Angle"
-            data-tip="Smallest sideways tilt angle before either half's center of mass falls outside its z = 0 base footprint. ≥ 25° is solid; the Grip Collar pushes this well past 45°.">TIP —°</span>
+            data-tip-title="Stability"
+            data-tip="How far either half can tilt before tipping over. Higher is steadier on the print bed.">TIP —°</span>
         </div>
 
         <div class="hud-bar bottom-hud">
           <button type="button" class="play-btn" id="btn-play" aria-label="Animate solve"
-            data-tip-title="Play / Pause Solve (Space)"
-            data-tip="Animates the exact shortest disassembly path in 3D and switches X-Ray on automatically so you can follow the internal prongs.">
+            data-tip-title="Play Solution (Space)"
+            data-tip="Watches the puzzle solve itself in 3D with X-Ray turned on.">
             <span id="play-icon">▶</span>
           </button>
           <div class="speed-pills" id="speed-pills">
             <button type="button" class="spd" data-speed="0.5"
-              data-tip-title="Slow Motion (0.5×)"
-              data-tip="Plays the solve animation at half speed — helpful for tracing tight inward collapses.">0.5×</button>
+              data-tip-title="Half Speed"
+              data-tip="Plays the animation slowly.">0.5×</button>
             <button type="button" class="spd active" data-speed="1"
-              data-tip-title="Normal Speed (1×)"
-              data-tip="Standard solve animation speed (~2.4 steps per second).">1×</button>
+              data-tip-title="Normal Speed"
+              data-tip="Standard playback speed.">1×</button>
             <button type="button" class="spd" data-speed="2"
-              data-tip-title="Fast Speed (2×)"
-              data-tip="Double-speed playback for quickly previewing long Level 25–34 solutions.">2×</button>
+              data-tip-title="Double Speed"
+              data-tip="Plays twice as fast.">2×</button>
           </div>
           <div class="scrubber-wrap"
-            data-tip-title="Solve Step Scrubber"
-            data-tip="Drag to step smoothly through every move along the shortest escape path (0 = fully locked, max = completely separated).">
+            data-tip-title="Solution Scrubber"
+            data-tip="Drag to move step by step from locked to completely open.">
             <div class="scrubber-meta">
               <span id="step-label">Locked · Step 0 / 28</span>
               <span id="step-dir" class="dir-tag"
-                data-tip-title="Current Move Type"
-                data-tip="STEP = normal orthogonal move. INWARD REV (pink) = counter-intuitive push back into the cube. EXIT SLIDE (amber) = final straight pull free.">START</span>
+                data-tip-title="Move Type"
+                data-tip="STEP = normal slide. INWARD REV = push back in. EXIT SLIDE = pull straight out.">START</span>
             </div>
             <input type="range" id="step-slider" min="0" max="28" step="0.02" value="0" aria-label="Solve step scrubber" />
           </div>
@@ -129,18 +132,18 @@
       <div id="toast" role="status" aria-live="polite"></div>
     </main>
 
-    <!-- Right-Hand Architectural Inspector Drawer -->
+    <!-- Right-Hand Inspector Drawer -->
     <aside id="drawer">
       <div class="drawer-tabs" role="tablist">
         <button type="button" class="tab active" data-tab="design" role="tab"
-          data-tip-title="Design Tab"
-          data-tip="Pick presets, set a seed or Evolve Min LVL target, and tune grid resolution, cube size, clearance, bevel, prongs, and dead-end traps.">Design</button>
+          data-tip-title="Design"
+          data-tip="Pick a preset, evolve a new puzzle, and adjust size and fit.">Design</button>
         <button type="button" class="tab" data-tab="print" role="tab"
-          data-tip-title="Grip &amp; Print Tab"
-          data-tip="Configure the zero-height Circular Grip Collar, corner pedestal size, and inspect live Manifold-3D printability and tipping-angle audits.">Grip &amp; Print</button>
+          data-tip-title="Grip &amp; Print"
+          data-tip="Shape the grip collar and check print safety.">Grip &amp; Print</button>
         <button type="button" class="tab" data-tab="map" role="tab"
-          data-tip-title="Map &amp; Proof Tab"
-          data-tip="Explore the interactive 3D Minkowski C-Space maze (A ⊖ B), verify Borromean prong coupling, and reveal the spoiler move list.">Map &amp; Proof</button>
+          data-tip-title="Map &amp; Solution"
+          data-tip="Orbit the 3D solution map or reveal the move list.">Map &amp; Solution</button>
       </div>
 
       <div class="drawer-body">
@@ -152,55 +155,55 @@
           <div class="card">
             <div class="card-row">
               <div class="seed-box"
-                data-tip-title="Deterministic Seed"
-                data-tip="Same grid, prongs, traps, and seed always regenerate the exact same puzzle. Share a seed number or URL link to trade finds with friends.">
+                data-tip-title="Seed"
+                data-tip="A number that reproduces the exact same puzzle every time.">
                 <label class="field-label" for="inp-seed">Seed</label>
                 <input type="number" id="inp-seed" min="0" max="999999999" value="2026" />
               </div>
               <button type="button" class="btn-amber" id="btn-evolve"
-                data-tip-title="Evolve New Puzzle"
-                data-tip="Tries a fresh random seed. When Evolve Min LVL is enabled, retries asynchronously (up to 500× for rare targets) until a puzzle hits your level — click ■ Stop anytime to keep the best found.">
+                data-tip-title="Evolve New"
+                data-tip="Generates a fresh random puzzle. If Min LVL is set, keeps trying until it hits your target.">
                 <span id="btn-evolve-label">↻ Evolve New</span>
               </button>
             </div>
             <div class="min-lvl-wrap"
-              data-tip-title="Evolve Min LVL Target"
-              data-tip="Sets a minimum number of axis turns (LVL) for Evolve New. Adjusting this slider does not change your current puzzle; it configures the next search.">
+              data-tip-title="Min LVL"
+              data-tip="Ask Evolve New to keep retrying until it finds at least this many moves. Doesn't change your current puzzle.">
               <div class="sl-head">
                 <span>Evolve Min LVL</span>
                 <strong id="val-minLevel" class="min-lvl-val off">Off (any)</strong>
               </div>
               <input type="range" id="inp-minLevel" min="3" max="29" step="1" value="3" aria-label="Minimum level target for Evolve New" />
               <div class="max-lvl-note" id="max-lvl-note"
-                data-tip-title="Estimated Ceiling"
-                data-tip="Empirically calibrated from 2,150+ solver runs for your active Grid Resolution and Internal Prongs. Targets above the fast-retry mark are rare outliers and use a 500-try search budget."></div>
+                data-tip-title="Expected Range"
+                data-tip="Typical and rare maximum moves you can find with your current grid size and prongs."></div>
             </div>
-            <div class="build-meta" id="build-meta">Curated Champion · Ready</div>
+            <div class="build-meta" id="build-meta">Hand-picked · Ready</div>
           </div>
 
           <div class="card">
             <div class="slider-row"
-              data-tip-title="Grid Resolution (N×N×N)"
-              data-tip="Controls voxel density inside the cube. Higher N unlocks much deeper labyrinths (up to ~LVL 36 at 11×11) but makes internal prongs slightly thinner and takes longer to evolve.">
+              data-tip-title="Grid Resolution"
+              data-tip="More cells means deeper, harder mazes — but slightly thinner walls inside.">
               <div class="sl-head"><span>Grid Resolution</span><strong id="val-gridN">10×10×10</strong></div>
               <input type="range" id="inp-gridN" min="7" max="11" step="1" value="10" />
             </div>
             <div class="slider-row"
-              data-tip-title="Outer Cube Size (mm)"
-              data-tip="Edge length of the sealed cube. Scaling up thickens internal prongs and walls proportionally without altering the puzzle's move sequence.">
+              data-tip-title="Cube Size"
+              data-tip="Overall width of the cube. Bigger feels chunkier and stronger without changing the puzzle.">
               <div class="sl-head"><span>Cube Size</span><strong id="val-cubeSize">55.0 mm</strong></div>
               <input type="range" id="inp-cubeSize" min="40" max="90" step="1" value="55" />
             </div>
             <div class="slider-row"
-              data-tip-title="Sliding Clearance (mm)"
-              data-tip="Total gap carved between sliding faces (eroded half per side). Start at 0.40 mm for typical FDM printers; drop to 0.25–0.32 mm for tuned printers or raise for looser glide.">
+              data-tip-title="Sliding Clearance"
+              data-tip="Gap between moving parts. 0.40 mm works on most printers — lower for a snug fit, higher for easier sliding.">
               <div class="sl-head"><span>Sliding Clearance</span><strong id="val-clearance">0.40 mm</strong></div>
               <input type="range" id="inp-clearance" min="0.20" max="0.70" step="0.02" value="0.40" />
             </div>
             <div class="slider-row"
-              data-tip-title="Petrie Edge Bevel (mm)"
-              data-tip="Vertical (0° overhang) chamfer across the 6 equator edges. Softens sharp corners in the hand and hides the mating seam slightly. Set 0.0 mm for razor-sharp edges.">
-              <div class="sl-head"><span>Petrie Edge Bevel</span><strong id="val-bevel">2.2 mm</strong></div>
+              data-tip-title="Edge Bevel"
+              data-tip="Softens the 6 outer corners so the cube feels nicer in the hand. 0 mm for sharp edges.">
+              <div class="sl-head"><span>Edge Bevel</span><strong id="val-bevel">2.2 mm</strong></div>
               <input type="range" id="inp-bevel" min="0.0" max="3.5" step="0.1" value="2.2" />
             </div>
           </div>
@@ -209,79 +212,79 @@
             <div class="inline-row">
               <span class="field-label"
                 data-tip-title="Internal Prongs"
-                data-tip="Number of orthogonal copper pins protruding inside the cube. Together with Piece A's maze cavity, they create the emergent 3D Minkowski labyrinth.">Internal Prongs</span>
+                data-tip="How many pins stick out inside the puzzle to lock it together.">Internal Prongs</span>
               <div class="seg-mini" id="prong-pills">
                 <button type="button" class="active" data-prongs="2"
-                  data-tip-title="2 Internal Prongs"
-                  data-tip="Cleaner, thicker internal pins with classic Borromean coupling — removing either prong often opens the puzzle straight away.">2 Prongs</button>
+                  data-tip-title="2 Prongs"
+                  data-tip="Simpler, thicker pins — classic interlocking feel.">2 Prongs</button>
                 <button type="button" data-prongs="3"
-                  data-tip-title="3 Internal Prongs"
-                  data-tip="Adds a third orthogonal pin inside the vault for extra mechanical stiffness and distinct labyrinth topologies.">3 Prongs</button>
+                  data-tip-title="3 Prongs"
+                  data-tip="Adds an extra pin inside for stiffer feel and different mazes.">3 Prongs</button>
               </div>
             </div>
             <div class="slider-row" style="margin-top:12px;"
               data-tip-title="Dead-End Traps"
-              data-tip="Maximum deceptive blind branches carved off the true solution path. Traps never shorten the real solution and never add sloppy 2×2 caverns.">
+              data-tip="Extra false turns to trick the solver. Never makes the real path shorter.">
               <div class="sl-head"><span>Dead-End Traps</span><strong id="val-traps">5</strong></div>
               <input type="range" id="inp-traps" min="0" max="6" step="1" value="5" />
             </div>
           </div>
 
           <div class="hint-card">
-            <strong>New to Paradox Monolith?</strong> Click <b>Exploded</b> above to see how two
-            simple copper prongs inside the sealed cube create a hidden 3D labyrinth — with zero
-            supports or flexing. Hover any control for details.
+            <strong>New here?</strong> Click <b>Exploded</b> above to peek inside and see how two
+            simple prongs create a hidden 3D maze — no supports needed. Hover anything for a quick
+            tip, or click <b>?</b> for help &amp; Nerd Info.
           </div>
         </section>
 
         <!-- TAB 2: GRIP & PRINT -->
         <section class="tab-panel" id="panel-print">
-          <div class="field-label">Circular Grip Collar (Zero Extra Height)</div>
+          <div class="field-label">Grip Collar</div>
           <div class="seg-wide" id="collar-mode-pills">
             <button type="button" class="active" data-collar="collar"
-              data-tip-title="Circular Grip Collar (Default)"
-              data-tip="Revolved C1-tangent skirt with a 35° bottom chamfillet and plush rounded top bullnose (+0.00 mm height). Comfortable in the hand and pushes tipping angles well past 40°.">Grip Collar</button>
+              data-tip-title="Grip Collar"
+              data-tip="Smooth rounded base on each end — easier to hold and super steady while printing.">Grip Collar</button>
             <button type="button" data-collar="off"
-              data-tip-title="Off (Pure Cube)"
-              data-tip="Exports the bare truncated cube with no handle collar. Looks minimalist on a shelf, but its bare ~13° tipping angle benefits from a slicer brim when printing.">Off (Pure Cube)</button>
+              data-tip-title="Pure Cube"
+              data-tip="No grip collar. Clean cube look — add a small brim in your slicer when printing.">Off (Pure Cube)</button>
           </div>
 
           <div class="card" id="collar-controls-card">
             <div class="slider-row"
-              data-tip-title="Collar Base Radius"
-              data-tip="Position of the outer circular base flange between the corner pedestal (0%) and the outer cube edge (100%). 50% gives a wide, balanced grip and ~45°/58° tipping stability.">
+              data-tip-title="Base Radius"
+              data-tip="Makes the circular grip rim wider or narrower.">
               <div class="sl-head"><span>Base Radius</span><strong id="val-collarRadius">50%</strong></div>
               <input type="range" id="inp-collarRadius" min="0.25" max="0.72" step="0.01" value="0.50" />
             </div>
             <div class="slider-row"
               data-tip-title="Blend Reach"
-              data-tip="How generously the finger-grip waist curves back out into the cube's lower 35.26° faces. Higher values create a smoother, taller transition; lower values make a tighter cove.">
+              data-tip="Controls how smoothly the grip curves back into the cube.">
               <div class="sl-head"><span>Blend Reach</span><strong id="val-collarBlend">92%</strong></div>
               <input type="range" id="inp-collarBlend" min="0.35" max="1.00" step="0.01" value="0.92" />
             </div>
             <div class="slider-row"
-              data-tip-title="Rim Rounding (mm)"
-              data-tip="Controls the plush rounded edge feel: scales both the zero-support 35° underside chamfillet (no sharp bed edge or elephant's foot) and the thicker top bullnose radius.">
+              data-tip-title="Rim Rounding"
+              data-tip="Makes the top and bottom edges of the grip rim thicker and rounder in your hand.">
               <div class="sl-head"><span>Rim Rounding</span><strong id="val-collarRim">2.6 mm</strong></div>
               <input type="range" id="inp-collarRim" min="1.4" max="4.0" step="0.1" value="2.6" />
             </div>
             <div class="mini-note" id="collar-note"
-              data-tip-title="Measured Collar Dimensions"
-              data-tip="Live outer base diameter, radial depth of the finger recess, and confirmed zero height increase over the bare monolith cube.">Ø 58.6 mm base · 12.1 mm finger cove · +0.0 mm height</div>
+              data-tip-title="Grip Size"
+              data-tip="Width of the grip rim, top edge roundness, and height change (always +0.00 mm).">58.6 mm grip · R3.1 rounded · same height</div>
           </div>
 
           <div class="card">
             <div class="slider-row"
-              data-tip-title="Corner Pedestal Truncation"
-              data-tip="Size of the flat equilateral triangle sliced off each opposite cube corner (measured in grid voxels). Sets the resting footprint and starting radius for the grip collar.">
+              data-tip-title="Corner Pedestal"
+              data-tip="Size of the flat corner resting on the print bed.">
               <div class="sl-head"><span>Corner Pedestal</span><strong id="val-pedestalVoxels">3.45 vox</strong></div>
               <input type="range" id="inp-pedestalVoxels" min="3.0" max="4.2" step="0.05" value="3.45" />
             </div>
-            <div class="mini-note" id="pedestal-note">Flat triangle base: ~27.0 mm side on z = 0</div>
+            <div class="mini-note" id="pedestal-note">Flat corner base: ~27 mm wide</div>
           </div>
 
           <div class="card">
-            <div class="card-title">Live Printability &amp; Tipping Audit</div>
+            <div class="card-title">Print Check</div>
             <table class="audit-table">
               <thead>
                 <tr><th>Metric</th><th>Piece A</th><th>Piece B</th></tr>
@@ -289,40 +292,38 @@
               <tbody id="audit-tbody"></tbody>
             </table>
             <div class="audit-summary" id="audit-summary"
-              data-tip-title="Collision &amp; Bed Summary"
-              data-tip="Continuous half-step Boolean intersection check along the full escape path (including grip collars). 0.0000 mm³ proves both solids glide free without clipping."></div>
+              data-tip-title="Fit &amp; Plate Check"
+              data-tip="Verifies both halves slide with zero clipping, estimates filament weight, and checks bed fit."></div>
           </div>
 
           <div class="hint-card">
-            <strong>Slicer Tips:</strong> Keep <b>supports OFF</b>, use <b>0.16–0.20 mm</b> layers,
-            <b>3–4 walls</b>, <b>gyroid infill (15–20%)</b>, and <b>0.4–0.6 mm Z-hop</b>.
-            With the <b>Grip Collar</b> enabled, both halves print with rock-solid bed stability
-            and zero cleanup — add a small outer brim in your slicer only if your bed adhesion
-            needs extra help (or when printing Pure Cube).
+            <strong>Print Tips:</strong> Supports <b>OFF</b>, <b>0.16–0.20 mm</b> layers,
+            <b>3–4 walls</b>, <b>15–20% gyroid</b> infill, and <b>0.4–0.6 mm Z-hop</b>.
+            Add a small brim only if your printer needs extra grip.
           </div>
         </section>
 
-        <!-- TAB 3: MAP & PROOF -->
+        <!-- TAB 3: MAP & SOLUTION -->
         <section class="tab-panel" id="panel-map">
-          <div class="field-label">Interactive 3D Configuration Space (A ⊖ B)</div>
+          <div class="field-label">Interactive 3D Solution Map</div>
           <div class="map-frame">
             <canvas id="cspace-canvas" width="640" height="440"
-              data-tip-title="Minkowski C-Space Map"
-              data-tip="Each dot represents a valid relative offset of Piece B inside Piece A. Drag to orbit the 3D maze; double-click to reset view."></canvas>
+              data-tip-title="3D Solution Map"
+              data-tip="Shows the hidden maze path inside the cube. Drag to rotate, double-click to reset."></canvas>
             <div class="map-legend">
-              <span data-tip-title="Start (0,0,0)" data-tip="Locked starting state before any moves are made."><i style="background:#3DD68C"></i>Start</span>
-              <span data-tip-title="Forward Segment" data-tip="Move progressing outward (+X, +Y, or +Z) along the shortest escape path."><i style="background:#3BB4E8"></i>Forward</span>
-              <span data-tip-title="Inward Collapse (REV)" data-tip="Counter-intuitive move back toward the origin (-X, -Y, or -Z) required to unlock the next chamber."><i style="background:#FF5484"></i>Inward Rev</span>
-              <span data-tip-title="Exit Node" data-tip="First position where Piece B can slide straight out to freedom along a single axis."><i style="background:#E6A24C"></i>Exit</span>
-              <span data-tip-title="Dead-End Trap" data-tip="Blind branch carved off the true path to mislead blind solving attempts."><i style="background:#E05252"></i>Trap</span>
+              <span data-tip-title="Start" data-tip="Locked starting position."><i style="background:#3DD68C"></i>Start</span>
+              <span data-tip-title="Forward" data-tip="Moves heading outward toward the exit."><i style="background:#3BB4E8"></i>Forward</span>
+              <span data-tip-title="Inward" data-tip="Moves that push back into the cube."><i style="background:#FF5484"></i>Inward</span>
+              <span data-tip-title="Exit" data-tip="Final position where it slides straight out."><i style="background:#E6A24C"></i>Exit</span>
+              <span data-tip-title="Trap" data-tip="Dead-end wrong turns."><i style="background:#E05252"></i>Trap</span>
             </div>
             <div class="map-tip">Drag to orbit · Scroll or double-click to reset</div>
           </div>
 
           <div class="card" id="borromean-card"
-            data-tip-title="Borromean Coupling Audit"
-            data-tip="Tests solvability after deleting each internal prong one at a time. When every row says '0 moves · free!', the puzzle is strictly Borromean.">
-            <div class="card-title">Borromean Coupling Proof</div>
+            data-tip-title="Interlock Check"
+            data-tip="Shows what happens if any single internal prong is removed.">
+            <div class="card-title">Interlock Check</div>
             <div id="borromean-body" class="proof-body"></div>
           </div>
 
@@ -331,7 +332,7 @@
               <span class="card-title" style="margin:0;">Solution Sequence</span>
               <button type="button" class="btn-ghost" id="btn-spoiler"
                 data-tip-title="Spoiler Toggle"
-                data-tip="Reveals or hides the compressed axis-move lists for both Disassemble and Lock / Reassemble.">Reveal Spoiler</button>
+                data-tip="Show or hide the step-by-step moves.">Reveal Spoiler</button>
             </div>
             <div id="spoiler-box" class="spoiler hidden">
               <div class="sp-label">Disassemble (Copper relative to Slate)</div>
@@ -349,36 +350,148 @@
       <!-- Sticky Export Footer -->
       <footer class="drawer-footer">
         <button type="button" class="btn-primary-export" id="btn-exp-3mf"
-          data-tip-title="Export Multi-Object 3MF Plate"
-          data-tip="Downloads both halves on one plate pre-assigned to Extruder 1 (Slate) and Extruder 2 (Copper) for Bambu Studio, OrcaSlicer, and PrusaSlicer.">Export 3MF Plate (Both Halves)</button>
+          data-tip-title="Export 3MF Plate"
+          data-tip="Both halves on one plate in two colors for Bambu, Orca, or PrusaSlicer.">Export 3MF Plate (Both Halves)</button>
         <div class="export-row">
           <button type="button" class="btn-exp" id="btn-exp-a"
-            data-tip-title="Piece A Binary STL"
-            data-tip="Exports Piece A (outer slate half) alone, oriented upright on z = 0 ready to slice.">Piece A STL</button>
+            data-tip-title="Piece A STL"
+            data-tip="Downloads just the dark outer half.">Piece A STL</button>
           <button type="button" class="btn-exp" id="btn-exp-b"
-            data-tip-title="Piece B Binary STL"
-            data-tip="Exports Piece B (copper prong half) alone, oriented upright on z = 0 ready to slice.">Piece B STL</button>
+            data-tip-title="Piece B STL"
+            data-tip="Downloads just the copper inner half.">Piece B STL</button>
           <button type="button" class="btn-exp" id="btn-exp-plate"
-            data-tip-title="Combined Plate STL"
-            data-tip="Exports both halves merged side-by-side onto a single watertight STL file for single-color printing.">Plate STL</button>
+            data-tip-title="Plate STL"
+            data-tip="Downloads both halves combined in one file.">Plate STL</button>
         </div>
         <div class="export-row">
           <button type="button" class="btn-exp" id="btn-exp-card"
-            data-tip-title="Printable Solution Card (A4 PNG)"
-            data-tip="Generates a quarter-fold 'no-peeking' gift card with the 3D C-Space map plus Disassemble and Reassemble move lists tucked inside.">Solution Card</button>
+            data-tip-title="Solution Card"
+            data-tip="Downloads a printable fold-up card with the solution tucked inside.">Solution Card</button>
           <button type="button" class="btn-exp" id="btn-share"
-            data-tip-title="Copy Shareable Link"
-            data-tip="Copies a URL encoding every slider, seed, grip collar, and Min LVL setting right into the hash — zero server storage needed.">Share Link</button>
+            data-tip-title="Share Link"
+            data-tip="Copies a web link to recreate this exact puzzle.">Share Link</button>
           <button type="button" class="btn-exp" id="btn-save"
-            data-tip-title="Save .monolith JSON"
-            data-tip="Saves exact parameters and voxel labyrinth geometry locally so you can archive or reload this exact puzzle forever.">Save JSON</button>
+            data-tip-title="Save JSON"
+            data-tip="Saves a backup file of this puzzle to your computer.">Save JSON</button>
           <button type="button" class="btn-exp" id="btn-load"
-            data-tip-title="Load .monolith JSON"
-            data-tip="Opens a previously saved .monolith JSON file and rebuilds its exact 3D solids.">Load</button>
+            data-tip-title="Load"
+            data-tip="Opens a saved .monolith backup file.">Load</button>
         </div>
         <input type="file" id="file-load" accept=".monolith,.json" hidden />
       </footer>
     </aside>
+  </div>
+
+  <!-- Help & Nerd Info Modal -->
+  <div id="help-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <h2 id="help-modal-title">Paradox Monolith Guide</h2>
+          <div class="seg-mini modal-tabs" role="tablist">
+            <button type="button" class="active" data-htab="quick" role="tab">Quick Help</button>
+            <button type="button" data-htab="nerd" role="tab">Nerd Info</button>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="btn-help-close" aria-label="Close guide">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Tab: Quick Help -->
+        <div class="modal-pane active" id="hpane-quick">
+          <div class="nerd-section">
+            <h3>What It Is</h3>
+            <p>
+              Paradox Monolith is a 2-piece sliding puzzle cube. Hold the dark half steady and
+              slide the copper half strictly along the cube's 3 axes — no bending, twisting, or forcing.
+              Inside, just 2 or 3 simple pins create a hidden 3D maze.
+            </p>
+          </div>
+          <div class="nerd-section">
+            <h3>Controls &amp; Shortcuts</h3>
+            <ul class="help-list">
+              <li><b>Drag / Scroll:</b> Rotate and zoom the 3D view (or the 3D Solution Map).</li>
+              <li><b>Space:</b> Play or pause the solve animation (auto-enables X-Ray).</li>
+              <li><b>F:</b> Re-center and fit the puzzle to the screen.</li>
+              <li><b>?</b> / <b>Esc:</b> Open or close this guide.</li>
+            </ul>
+          </div>
+          <div class="nerd-section">
+            <h3>3D Printing Tips</h3>
+            <ul class="help-list">
+              <li><b>Supports OFF</b> — everything is designed to print cleanly upright on the corner base.</li>
+              <li><b>Recommended:</b> 0.16–0.20 mm layers, 3–4 walls, 15–20% gyroid infill, 0.4–0.6 mm Z-hop.</li>
+              <li><b>Grip Collar ON</b> gives comfortable handles and rock-solid bed stability with zero cleanup. Add a small brim in your slicer only if your printer needs extra adhesion.</li>
+              <li><b>First print?</b> Try <b>Quick 7×7</b> (~30 min) to dial in <b>Sliding Clearance</b> (0.40 mm works well on most printers).</li>
+            </ul>
+          </div>
+          <div class="nerd-section">
+            <h3>Finding Tough Puzzles &amp; Gifting</h3>
+            <p>
+              Use <b>Evolve Min LVL</b> to keep trying fresh seeds until you hit your target number
+              of moves (click <b>Stop</b> anytime to keep the best one found). When gifting, export the
+              printable quarter-fold <b>Solution Card</b> so the moves stay hidden inside until needed.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tab: Nerd Info -->
+        <div class="modal-pane" id="hpane-nerd">
+          <div class="nerd-section">
+            <h3>Live Engineering Snapshot</h3>
+            <div class="nerd-grid" id="nerd-live-stats"></div>
+          </div>
+          <div class="nerd-section">
+            <h3>Dual-DAG 35.26° Zero-Support Theorem</h3>
+            <p>
+              Piece A is constrained to be strictly <code>[+1,+1,+1]</code> OR-supported from
+              <code>(x=0 | y=0 | z=0)</code>, and Piece B is strictly <code>[-1,-1,-1]</code>
+              OR-supported from <code>(x=N−1 | y=N−1 | z=N−1)</code>. Printed upright on opposite
+              truncated corners along the body diagonal, every internal and external face sits at
+              <code>0°</code> vertical, upward-facing, or at most
+              <code>arcsin(1/√3) = 35.264°</code> overhang — mathematically guaranteeing zero
+              supports and zero floating islands inside the sealed vault.
+            </p>
+          </div>
+          <div class="nerd-section">
+            <h3>Minkowski C-Space (A ⊖ B) &amp; Borromean Coupling</h3>
+            <p>
+              The puzzle's true maze is the emergent 3D Minkowski difference
+              <code>A ⊖ B = { d : A ∩ (B + d) = ∅ }</code>. A <b>Borromean</b> puzzle requires
+              all internal prongs simultaneously: removing <i>any</i> single prong collapses the
+              shortest path to <code>0</code> moves (slides straight free). Candidate evolution
+              rewards turn count (<code>LVL</code>), mandatory inward collapses
+              (<code>−X / −Y / −Z</code>), and zero sloppy <code>2×2</code> chambers. Dead-end
+              traps are carved greedily afterward without ever shortening the optimal path.
+            </p>
+          </div>
+          <div class="nerd-section">
+            <h3>Zero-Height Rounded Grip Collar Math</h3>
+            <p>
+              Each collar is a 72-segment revolved profile sitting flush on <code>z = 0</code>
+              (<code>+0.00 mm</code> height). A support-free <code>35.0°</code> bottom chamfillet
+              eases the bed edge, dual C1-tangent circular arcs form the thick top bullnose and
+              concave finger cove (<code>0°</code> overhang everywhere), and an upper circular
+              fillet (<code>K = √(3/2) − 1</code>) meets the lower cube faces C1-tangentially at
+              <code>35.264°</code>. Before unioning, a <code>0.6 mm</code> inset solid cube core is
+              subtracted so internal labyrinth channels can never be obstructed.
+            </p>
+          </div>
+          <div class="nerd-section">
+            <h3>Engine, Audits &amp; Empirical Ceilings</h3>
+            <p>
+              Runs 100% locally with zero external CDNs via vendored <b>Manifold-3D WASM</b>
+              (exact Boolean CSG, <code>0.5 mm</code> slice-overlap island audit, continuous
+              half-step path collision check), <b>Three.js WebGL</b> (28° crease-split normals),
+              and a deterministic <code>mulberry32</code> PRNG. Benchmarked across 2,150+ runs:
+              <code>7×7</code> typically hits LVL 8–10 (rare ~15), <code>10×10</code> hits 15–20
+              (curated seed <code>2026</code> = 22, rare ~29), and <code>11×11</code> hits 16–22
+              (rare outliers up to 34–36).
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="studio-tip" class="studio-tip" role="tooltip" aria-hidden="true"></div>

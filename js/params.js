@@ -2,7 +2,7 @@
  * Paradox Monolith Studio — Parameters, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.3.1";
+export const APP_VERSION = "1.4.0";
 
 export const DEFAULT_PARAMS = {
   name: "paradox_monolith",
@@ -28,28 +28,28 @@ export const PRESETS = [
     id: "quick",
     label: "Quick 7×7",
     desc: "Fast test print · ~30 min",
-    tip: "Smallest 7×7×7 grid (46 mm cube) with 2 prongs and 3 traps — ideal for checking your printer's sliding clearance in ~30 min.",
+    tip: "Small 46 mm cube that prints fast — great for checking how smoothly your printer slides.",
     params: { gridN: 7, cubeSize: 46.0, clearance: 0.40, bevel: 1.8, pedestalVoxels: 2.65, prongs: 2, traps: 3, seed: 107 },
   },
   {
     id: "classic",
     label: "Classic 9×9",
     desc: "Balanced daily challenge",
-    tip: "Mid-sized 9×9×9 grid (52 mm cube) with 2 prongs and 4 traps — brisk print time with a satisfying multi-turn labyrinth.",
+    tip: "Medium 52 mm cube — a fun, well-balanced puzzle without a long print time.",
     params: { gridN: 9, cubeSize: 52.0, clearance: 0.40, bevel: 2.0, pedestalVoxels: 3.15, prongs: 2, traps: 4, seed: 909 },
   },
   {
     id: "master",
     label: "Master 10×10",
-    desc: "Curated Level-22 Champion",
-    tip: "Hand-verified 10×10×10 Borromean masterpiece: Level 22, 6 mandatory inward collapses, 5 dead-end traps, and 0 sloppy 2×2 chambers.",
+    desc: "Hand-picked Level 22",
+    tip: "Default 55 mm cube with a hand-picked 22-move path and 5 tricky dead ends.",
     params: { gridN: 10, cubeSize: 55.0, clearance: 0.40, bevel: 2.2, pedestalVoxels: 3.45, prongs: 2, traps: 5, seed: 2026 },
   },
   {
     id: "grandmaster",
     label: "Grandmaster 11×11",
-    desc: "Deep Borromean vault",
-    tip: "Maximum 11×11×11 grid (60 mm cube) with 3 prongs and 5 traps — deepest search space capable of rare Level 30–36 puzzles.",
+    desc: "Maximum challenge",
+    tip: "Largest 60 mm cube with 3 prongs — best grid for hunting Level 30+ monsters.",
     params: { gridN: 11, cubeSize: 60.0, clearance: 0.40, bevel: 2.4, pedestalVoxels: 3.75, prongs: 3, traps: 5, seed: 1111 },
   },
 ];
