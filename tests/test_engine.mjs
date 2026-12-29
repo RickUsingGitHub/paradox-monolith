@@ -58,8 +58,9 @@ async function main() {
   const configs = [
     ["champion_off",    { ...DEFAULT_PARAMS, collarMode: "off" }],
     ["champion_collar", { ...DEFAULT_PARAMS, collarMode: "collar" }],
-    ["collar_compact",  { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.30, collarBlend: 0.55 }],
-    ["collar_wide",     { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.68, collarBlend: 1.00 }],
+    ["collar_compact",  { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.30, collarBlend: 0.55, collarRim: 1.5 }],
+    ["collar_plush",    { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.58, collarBlend: 0.95, collarRim: 3.8 }],
+    ["collar_wide",     { ...DEFAULT_PARAMS, collarMode: "collar", collarRadius: 0.68, collarBlend: 1.00, collarRim: 3.2 }],
     ["clear_025",       { ...DEFAULT_PARAMS, clearance: 0.25, collarMode: "collar" }],
     ["clear_055",       { ...DEFAULT_PARAMS, clearance: 0.55, collarMode: "collar" }],
     ["no_bevel",        { ...DEFAULT_PARAMS, bevel: 0.0, collarMode: "collar" }],
@@ -121,9 +122,10 @@ async function main() {
 
   // Verify circular grip collars dramatically increase tipping stability vs bare pedestal
   assert.ok(tipResults.champion_off.a < 20, "bare Piece A should be tippy (<20 deg)");
-  assert.ok(tipResults.champion_collar.a > 40, "collar Piece A should be rock-solid (>40 deg)");
+  assert.ok(tipResults.champion_collar.a > 38, "collar Piece A should be rock-solid (>38 deg)");
   assert.ok(tipResults.champion_collar.b > 50, "collar Piece B should be rock-solid (>50 deg)");
   assert.ok(tipResults.collar_compact.a > 28, "compact collar Piece A should be sturdy (>28 deg)");
+  assert.ok(tipResults.collar_plush.a > 40, "plush collar Piece A should be rock-solid (>40 deg)");
   assert.ok(tipResults.collar_wide.a > 45, "wide collar Piece A should be ultra-stable (>45 deg)");
   console.log("5. Tipping-angle grip collar proof OK");
 

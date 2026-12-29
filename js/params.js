@@ -2,7 +2,7 @@
  * Paradox Monolith Studio — Parameters, Presets, URL Hash & JSON Persistence.
  */
 
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "1.3.1";
 
 export const DEFAULT_PARAMS = {
   name: "paradox_monolith",
@@ -18,7 +18,7 @@ export const DEFAULT_PARAMS = {
   collarMode: "collar",   // "collar" | "off"
   collarRadius: 0.50,     // 0.25..0.72 fraction between corner pedestal vertex and outer cube edge
   collarBlend: 0.92,      // 0.35..1.00 waist-to-cube C1-tangent blend reach
-  collarRim: 1.6,         // 1.2..3.2 mm outer base flange lip height
+  collarRim: 2.6,         // 1.4..4.0 mm rim rounding (bottom 35° chamfillet + thick top bullnose)
   bedX: 256,
   bedY: 256,
 };
@@ -72,7 +72,7 @@ export function clampParams(raw) {
   p.collarMode = ["collar", "off"].includes(p.collarMode) ? p.collarMode : "collar";
   p.collarRadius = round2(clamp(Number.isFinite(Number(p.collarRadius)) ? Number(p.collarRadius) : 0.50, 0.25, 0.72));
   p.collarBlend = round2(clamp(Number.isFinite(Number(p.collarBlend)) ? Number(p.collarBlend) : 0.92, 0.35, 1.00));
-  p.collarRim = round2(clamp(Number.isFinite(Number(p.collarRim)) ? Number(p.collarRim) : 1.6, 1.2, 3.2));
+  p.collarRim = round2(clamp(Number.isFinite(Number(p.collarRim)) ? Number(p.collarRim) : 2.6, 1.4, 4.0));
   p.bedX = Math.round(clamp(Number(p.bedX) || 256, 100, 600));
   p.bedY = Math.round(clamp(Number(p.bedY) || 256, 100, 600));
   return p;

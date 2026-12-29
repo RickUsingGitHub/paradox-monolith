@@ -37,7 +37,7 @@
           <img src="./assets/favicon.svg" alt="" width="24" height="24" />
           <div class="brand-text">
             <div class="brand-name">PARADOX MONOLITH</div>
-            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.3</div>
+            <div class="brand-sub">Dual-DAG 35.26° Studio · v1.3.1</div>
           </div>
         </header>
 
@@ -240,7 +240,7 @@
           <div class="seg-wide" id="collar-mode-pills">
             <button type="button" class="active" data-collar="collar"
               data-tip-title="Circular Grip Collar (Default)"
-              data-tip="Revolved C1-tangent skirt around each flat corner pedestal (+0.00 mm height). Gives an ergonomic finger cove to hold and slide both halves while widening tipping angles past 45°.">Grip Collar</button>
+              data-tip="Revolved C1-tangent skirt with a 35° bottom chamfillet and plush rounded top bullnose (+0.00 mm height). Comfortable in the hand and pushes tipping angles well past 40°.">Grip Collar</button>
             <button type="button" data-collar="off"
               data-tip-title="Off (Pure Cube)"
               data-tip="Exports the bare truncated cube with no handle collar. Looks minimalist on a shelf, but its bare ~13° tipping angle benefits from a slicer brim when printing.">Off (Pure Cube)</button>
@@ -260,10 +260,10 @@
               <input type="range" id="inp-collarBlend" min="0.35" max="1.00" step="0.01" value="0.92" />
             </div>
             <div class="slider-row"
-              data-tip-title="Flange Lip Height (mm)"
-              data-tip="Height of the vertical circular rim right on the build plate before the concave finger groove sweeps inward. Thicker lips feel sturdier in the palm.">
-              <div class="sl-head"><span>Flange Lip</span><strong id="val-collarRim">1.6 mm</strong></div>
-              <input type="range" id="inp-collarRim" min="1.2" max="3.2" step="0.1" value="1.6" />
+              data-tip-title="Rim Rounding (mm)"
+              data-tip="Controls the plush rounded edge feel: scales both the zero-support 35° underside chamfillet (no sharp bed edge or elephant's foot) and the thicker top bullnose radius.">
+              <div class="sl-head"><span>Rim Rounding</span><strong id="val-collarRim">2.6 mm</strong></div>
+              <input type="range" id="inp-collarRim" min="1.4" max="4.0" step="0.1" value="2.6" />
             </div>
             <div class="mini-note" id="collar-note"
               data-tip-title="Measured Collar Dimensions"

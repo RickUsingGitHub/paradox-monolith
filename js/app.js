@@ -204,7 +204,7 @@ function updateUIReadouts(buildMs = 0) {
     $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}% · R ${ci.rBase.toFixed(1)} mm`;
     $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}% · z=${ci.zTop.toFixed(1)} mm`;
     $("collar-note").textContent =
-      `Ø ${(ci.rBase * 2).toFixed(1)} mm base · ${ci.coveDepth.toFixed(1)} mm finger cove · +${a.heightDeltaMm.toFixed(2)} mm height`;
+      `Ø ${(ci.rBase * 2).toFixed(1)} mm rim · R${ci.rTop.toFixed(1)} top bullnose · +${a.heightDeltaMm.toFixed(2)} mm height`;
   } else {
     $("val-collarRadius").textContent = `${Math.round(state.params.collarRadius * 100)}%`;
     $("val-collarBlend").textContent = `${Math.round(state.params.collarBlend * 100)}%`;

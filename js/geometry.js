@@ -178,12 +178,11 @@ function getBaseCentroid(partP) {
 }
 
 /**
- * Exact zero-height C1-tangent revolved circular grip collar.
+ * Exact zero-height C1-continuous all-arc circular grip collar.
  * - Sits flat on z = 0 (cube height is +0.00 mm unchanged!)
- * - Base radius interpolates between corner pedestal (rVert0) and outer cube edge (rCubeEdge)
- * - Sweeps inward smoothly (0° overhang!) to a circular finger cove waist
- * - Curves back out quadratically with dr/dz <= 1/sqrt(2) = tan(35.26°) to blend
- *   C1-tangentially into the cube's 3 lower faces
+ * - Support-free 35.0° bottom chamfillet eases the bed edge (zero sharp corner / elephant foot)
+ * - Thick plush top bullnose + smooth concave finger cove (0° overhang everywhere)
+ * - Upper circular fillet arc blends C1-tangentially (0° -> 35.264°) into the cube's 3 lower faces
  * - Subtracts an inset solid cube core so internal labyrinth cavities are 100% untouched!
  */
 function buildCircularCollar(wasm, partP, R_print, t_print, sTrunc, L, bevel, params) {
@@ -199,42 +198,109 @@ function buildCircularCollar(wasm, partP, R_print, t_print, sTrunc, L, bevel, pa
   const zEquator = (L - sTrunc) / SQRT3;
 
   const rBase = rVert0 + (rCubeEdge - rVert0) * params.collarRadius;
-  const zRim = Math.min(params.collarRim, zEquator * 0.16);
-  const zRimTop = zRim + 0.55;
-  const zWaist = Math.max(zRimTop + 2.5, zEquator * 0.345);
+  const rimH = Math.max(1.4, Math.min(params.collarRim, zEquator * 0.24));
 
+  // 1. Support-free 35.0° bottom chamfillet (tangent into vertical outer rim at zMid)
+  const chamfRad = (35.0 * Math.PI) / 180.0;
+  const zChamf = rimH * 0.34;
+  const rBot = rimH * 0.72;
+  const zMid = zChamf + rBot * Math.sin(chamfRad);
+  const rT = rBase - rBot * (1.0 - Math.cos(chamfRad));
+  const r0 = Math.max(rFace0 + 1.0, rT - zChamf * Math.tan(chamfRad));
+
+  // 2. Upper circular fillet arc parameters (exact 0° -> 35.264° C1 blend into cube face)
+  const K_ARC = Math.sqrt(1.5) - 1.0; // sec(35.264°) - 1 ≈ 0.224745
+  const alpha = Math.asin(1.0 / SQRT3); // 35.264°
+  const zWaist = Math.max(zMid + rimH * 2.1, zEquator * 0.42);
   const rFaceAtWaist = rFace0 + zWaist / SQRT2;
-  const maxMarginByHeight = Math.max(0.8, (zEquator * 0.95 - zWaist) / (2.0 * SQRT2));
-  const maxMarginByBase = Math.max(0.8, (rBase - rFaceAtWaist) - 2.5);
+  const maxMarginByHeight = Math.max(0.6, (zEquator * 0.96 - zWaist) * K_ARC * SQRT3);
+  const maxMarginByBase = Math.max(0.6, (rBase - rFaceAtWaist) - 2.6);
   const waistMargin = Math.min(maxMarginByHeight * params.collarBlend, maxMarginByBase);
 
   const rWaist = rFaceAtWaist + waistMargin;
-  const dzBlend = 2.0 * SQRT2 * waistMargin;
-  const zTop = zWaist + dzBlend;
+  const rUp = waistMargin / K_ARC;
+  const zTop = zWaist + rUp / SQRT3;
 
   const pts = [];
   pts.push([0, 0]);
-  pts.push([rBase, 0]);
-  pts.push([rBase, zRim]);
-  pts.push([rBase - 0.55, zRimTop]);
+  pts.push([r0, 0]);
+  pts.push([rT, zChamf]);
 
-  // Smooth inward cosine cove from flange lip to finger waist (dr/dz <= 0 => 0° overhang!)
-  const nCove = 16;
-  for (let i = 1; i <= nCove; i++) {
-    const t = i / nCove;
-    const z = zRimTop + (zWaist - zRimTop) * t;
-    const s = 0.5 * (1 - Math.cos(Math.PI * Math.pow(t, 0.78)));
-    const r = (rBase - 0.55) + (rWaist - (rBase - 0.55)) * s;
-    pts.push([r, z]);
+  // Bottom chamfillet circular arc (θ = 35° -> 0°, tangent to vertical at rBase, zMid)
+  const nBot = 8;
+  for (let i = 1; i <= nBot; i++) {
+    const th = chamfRad * (1.0 - i / nBot);
+    pts.push([
+      (rBase - rBot) + rBot * Math.cos(th),
+      zMid - rBot * Math.sin(th),
+    ]);
   }
 
-  // Smooth outward quadratic C1-tangent blend up to the 35.26° cube faces
-  const nBlend = 18;
-  for (let i = 1; i <= nBlend; i++) {
-    const t = i / nBlend;
-    const z = zWaist + dzBlend * t;
-    const r = rWaist + 0.5 * (1.0 / SQRT2) * dzBlend * t * t;
-    pts.push([r, z]);
+  // 3. Thick plush top bullnose + smooth concave finger cove (exact C1 arcs, 0° overhang!)
+  const dr = Math.max(0.5, rBase - rWaist);
+  const dzFull = Math.max(0.8, zWaist - zMid);
+  let rTop, rCove;
+
+  if (dzFull >= dr) {
+    // Tall cove: exact C1-tangent dual circular arcs (0 < phi <= 90°, strictly monotonic z!)
+    const dzArc = Math.min(dzFull, dr * 1.45);
+    const rSum = (dr * dr + dzArc * dzArc) / (2.0 * dr);
+    rTop = rSum * 0.46;
+    rCove = rSum * 0.54;
+    const phi = Math.atan2(dzArc, Math.max(0, rSum - dr));
+
+    const nTop = 12;
+    for (let i = 1; i <= nTop; i++) {
+      const th = (phi * i) / nTop;
+      pts.push([
+        (rBase - rTop) + rTop * Math.cos(th),
+        zMid + rTop * Math.sin(th),
+      ]);
+    }
+    const nCove = 12;
+    for (let i = 1; i <= nCove; i++) {
+      const th = phi * (1.0 - i / nCove);
+      pts.push([
+        (rWaist + rCove) - rCove * Math.cos(th),
+        (zMid + dzArc) - rCove * Math.sin(th),
+      ]);
+    }
+    if (dzFull > dzArc + 1e-4) {
+      pts.push([rWaist, zWaist]);
+    }
+  } else {
+    // Wide/shallow cove: plush quarter-circle bullnose + upward flat shelf (0° overhang) + quarter-circle cove
+    rTop = dzFull * 0.46;
+    rCove = dzFull * 0.54;
+    const zShelf = zMid + rTop;
+
+    const nTop = 12;
+    for (let i = 1; i <= nTop; i++) {
+      const th = (Math.PI * 0.5 * i) / nTop;
+      pts.push([
+        (rBase - rTop) + rTop * Math.cos(th),
+        zMid + rTop * Math.sin(th),
+      ]);
+    }
+    // Note: if rTop + rCove < dr, straight horizontal upward-facing shoulder connects both arcs seamlessly
+    const nCove = 12;
+    for (let i = 0; i <= nCove; i++) {
+      const th = Math.PI * 0.5 * (1.0 - i / nCove);
+      const rPt = (rWaist + rCove) - rCove * Math.cos(th);
+      const zPt = (zWaist) - rCove * Math.sin(th);
+      if (i === 0 && Math.abs(rPt - (rBase - rTop)) < 1e-4 && Math.abs(zPt - zShelf) < 1e-4) continue;
+      pts.push([rPt, zPt]);
+    }
+  }
+
+  // 4. Upper fillet arc (θ = 0 -> 35.264°, exact C1 tangency to lower cube faces at zTop)
+  const nUp = 14;
+  for (let i = 1; i <= nUp; i++) {
+    const th = (alpha * i) / nUp;
+    pts.push([
+      (rWaist + rUp) - rUp * Math.cos(th),
+      zWaist + rUp * Math.sin(th),
+    ]);
   }
 
   pts.push([0, zTop]);
@@ -262,8 +328,11 @@ function buildCircularCollar(wasm, partP, R_print, t_print, sTrunc, L, bevel, pa
       rVert0,
       rFace0,
       rCubeEdge,
+      r0,
       rBase,
       rWaist,
+      rTop,
+      rBot,
       zWaist,
       zTop,
       coveDepth: rBase - rWaist,
